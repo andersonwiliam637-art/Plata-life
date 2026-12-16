@@ -35,7 +35,13 @@ async function DashboardContent() {
       <section className="dash-main" id="overview">
         <header className="dash-header">
           <div><span className="eyebrow">TU ESPACIO PERSONAL</span><h1>Hola, {displayName}.</h1><p>Cuida tu dinero. Construye hábitos. Avanza a tu ritmo.</p></div>
-          <div className="dash-avatar">{displayName.slice(0, 1).toUpperCase()}</div>
+          <div className="dash-header-actions">
+            <Link className="security-link" href="/settings/security"><ShieldCheck size={16}/> Seguridad</Link>
+            <form action={signOut}>
+              <button className="logout logout-top" type="submit"><LogOut size={16}/> Cerrar sesión</button>
+            </form>
+            <div className="dash-avatar" aria-label={`Perfil de ${displayName}`}>{displayName.slice(0, 1).toUpperCase()}</div>
+          </div>
         </header>
         <LifeWorkspace/>
       </section>
