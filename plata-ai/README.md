@@ -5,62 +5,64 @@ Aplicación web mobile-first para Guatemala, con interfaz en español y moneda b
 ## Arquitectura
 
 - **Frontend y API:** Next.js 15 App Router + TypeScript + React 19.
-- **Despliegue previsto:** Vercel, conectado a este repositorio de GitHub.
-- **Autenticación:** Supabase Auth. El servidor valida cada sesión con `getUser()`.
-- **Base de datos de aplicación:** Neon PostgreSQL. La conexión `DATABASE_URL` existe solo en el servidor.
-- **Identidad interna:** `app_users` enlaza `auth_provider='supabase'` y el UUID de Supabase con el UUID interno usado por las tablas de Neon.
+- **Despliegue:** Vercel, conectado a este repositorio de GitHub.
+- **Identidad y sesiones:** Neon Managed Auth (Better Auth), con email/contraseña, verificación OTP y Google OAuth.
+- **Base de datos de aplicación:** Neon PostgreSQL mediante `@neondatabase/serverless`; `DATABASE_URL` solo existe en el servidor.
+- **Identidad interna:** `app_users` enlaza `auth_provider='neon'` y el ID de Neon Auth con el UUID interno usado por las tablas de la aplicación.
+- **Protección anti-bots:** Cloudflare Turnstile verifica registro e inicio de sesión del lado del servidor.
 
-## Esquema Neon verificado
+## Esquema Neon
 
-El proyecto Neon conectado de PLATA LIFE contiene estas 11 tablas: `app_users`, `financial_accounts`, `financial_transactions`, `transaction_categories`, `budgets`, `financial_goals`, `exercises`, `workout_routines`, `routine_exercises`, `workout_sessions` y `workout_session_exercises`.
+El proyecto Neon de PLATA LIFE contiene 11 tablas: `app_users`, `financial_accounts`, `financial_transactions`, `transaction_categories`, `budgets`, `financial_goals`, `exercises`, `workout_routines`, `routine_exercises`, `workout_sessions` y `workout_session_exercises`.
 
-**Advertencia de migraciones:** `neon/migrations/0001_plata_life.sql` es un esquema antiguo del starter y NO representa este esquema real de 11 tablas. No lo ejecutes sobre la base actual. Las API de esta rama se alinean con las tablas verificadas en el proyecto Neon existente. Una instalación nueva necesita una migración inicial nueva, revisada y probada por separado.
+**Advertencia de migraciones:** `neon/migrations/0001_plata_life.sql` es un esquema antiguo del starter y NO representa este esquema real de 11 tablas. No lo ejecutes sobre la base actual. Una instalación nueva necesita una migración inicial nueva, revisada y probada por separado.
 
-## Funcionalidad conectada en esta rama de trabajo
+## Funcionalidad implementada en el código
 
-- Registro e inicio de sesión por Supabase Auth.
+- Registro e inicio de sesión mediante Neon Managed Auth.
+- Verificación de correo mediante OTP.
+- Inicio de sesión social con Google (credenciales compartidas de desarrollo; para producción se deben configurar credenciales OAuth propias).
+- Recuperación de contraseña mediante OTP de correo.
+- Cierre de sesión y protección de rutas con sesión de Neon Auth.
 - Registro de ingresos y gastos en cuentas propiedad de la persona autenticada.
-- Resumen mensual de ingresos y gastos calculado por Neon sobre el ledger completo, no solo sobre la lista reciente.
+- Resumen mensual de ingresos y gastos calculado por Neon sobre el ledger completo.
 - Administración de cuentas: efectivo, banco, ahorro, crédito y otras. Archivar conserva el historial.
 - Edición y eliminación de movimientos y sesiones con comprobación del propietario.
 - Registro de sesiones de entrenamiento con duración, fecha y notas.
-- Creación, visualización y eliminación de presupuestos y metas financieras.
-- Las cifras del landing son ilustrativas y se identifican como tales; el panel autenticado usa datos de la cuenta.
+- Creación y gestión de presupuestos, metas financieras, rutinas y ejercicios.
+
+Las cifras del landing son ilustrativas; el panel autenticado debe usar datos de la cuenta real.
 
 ## Configuración local
 
 Requisitos: Node.js 20.9+ y npm.
 
 1. Copia `.env.example` a `.env.local`.
-2. Configura `DATABASE_URL` con la conexión pooled de Neon. Nunca la marques como `NEXT_PUBLIC_*`.
-3. Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (o la publishable key compatible).
-4. En Supabase Auth, configura Site URL y Redirect URLs para el origen local y `/auth/callback`.
-5. En `plata-ai/`, ejecuta `npm install`, `npm run dev` y visita `http://localhost:3000`.
+2. Configura `NEON_AUTH_BASE_URL` con la URL Auth de la rama Neon que uses.
+3. Genera `NEON_AUTH_COOKIE_SECRET` con un secreto aleatorio de al menos 32 caracteres.
+4. Configura `DATABASE_URL` con la conexión pooled de Neon. Nunca la marques como `NEXT_PUBLIC_*`.
+5. Configura las credenciales de Cloudflare Turnstile y permite el hostname local.
+6. En `plata-ai/`, ejecuta `npm install`, `npm run dev` y visita `http://localhost:3000`.
 
 ## Endpoints principales
 
-- `/api/transactions`: GET/POST.
-- `/api/transactions/[id]`: PATCH/DELETE.
-- `/api/accounts`: GET/POST.
-- `/api/accounts/[id]`: PATCH y archivado mediante DELETE.
-- `/api/budgets` y `/api/budgets/[id]`: GET/POST/PATCH/DELETE.
-- `/api/goals` y `/api/goals/[id]`: GET/POST/PATCH/DELETE.
-- `/api/workouts`: GET/POST.
-- `/api/workouts/[id]`: PATCH/DELETE.
-- `/api/routines` y `/api/routines/[id]`: gestión de rutinas.
-- `/api/routines/[id]/exercises` y `/api/routines/[id]/exercises/[exerciseId]`: ejercicios dentro de una rutina.
+- `/api/auth/[...path]`: proxy de Neon Managed Auth.
+- `/api/transactions`: GET/POST; `/api/transactions/[id]`: PATCH/DELETE.
+- `/api/accounts`: GET/POST; `/api/accounts/[id]`: PATCH y archivado mediante DELETE.
+- `/api/budgets` y `/api/budgets/[id]`: gestión de presupuestos.
+- `/api/goals` y `/api/goals/[id]`: gestión de metas.
+- `/api/workouts` y `/api/workouts/[id]`: sesiones de entrenamiento.
+- `/api/routines`, `/api/routines/[id]` y sus rutas de ejercicios: gestión de rutinas.
 
-Todas las rutas de datos verifican la sesión Supabase, resuelven el usuario interno Neon en el servidor y filtran por ese ID. No se confía en un `user_id` recibido del navegador. Las consultas se parametrizan mediante el cliente Neon.
+Todas las rutas de datos verifican la sesión Neon Auth en el servidor, resuelven el usuario interno Neon y filtran por ese ID. No se confía en un `user_id` recibido del navegador. Las consultas se parametrizan mediante el cliente Neon.
 
-## Límites de seguridad y estado de producción
+## Seguridad y estado
 
-El esquema Neon actual tiene RLS desactivado en las 11 tablas. La defensa en esta arquitectura depende de que Neon solo sea accesible por `DATABASE_URL` del servidor y de que cada ruta aplique siempre el filtro de propietario. Esto requiere pruebas específicas multiusuario antes de producción. No pongas `DATABASE_URL` en el cliente ni en variables `NEXT_PUBLIC_*`.
+El esquema Neon actual tiene RLS desactivado en las tablas de aplicación. La defensa actual depende de que `DATABASE_URL` solo se utilice en el servidor y de que cada ruta aplique siempre el filtro de propietario. Antes de producción se requieren pruebas multiusuario específicas para cada operación.
 
-**No está certificado para producción todavía.** Aún falta ejecutar instalación, lint, build, pruebas de rutas con dos usuarios, pruebas de persistencia en el Neon del propietario, revisión de seguridad, límites de tasa, exportación/borrado de datos, backups con una restauración probada, política de privacidad y términos. Las credenciales reales de Supabase/Neon no están presentes en el repositorio y no se han solicitado en el chat.
+**No está certificado para producción todavía.** Faltan pruebas reproducibles de registro, OTP, login, Google OAuth, cierre de sesión, restablecimiento de contraseña, rutas de API, aislamiento de dos usuarios, persistencia, backup/restauración, límites de tasa, exportación/borrado de datos, monitorización, revisión legal y configuración de SMTP de producción.
 
-## CI y despliegue
-
-La rama `feat/plata-life-neon-alignment` incorpora un workflow GitHub Actions para instalar, ejecutar ESLint y compilar Next.js. La aplicación aún no se ha desplegado ni conectado a un proyecto Vercel de PLATA LIFE en el equipo actualmente conectado. El despliegue debe hacerse primero como Preview, con variables de Preview, y validarse antes de conectar el dominio de producción.
+Neon Auth puede usar envío compartido de códigos OTP para pruebas. Para producción comercial, completa la lista oficial de preparación y configura un proveedor SMTP propio. Las credenciales OAuth compartidas son solo para desarrollo; Google OAuth en producción requiere credenciales de la aplicación propietarias.
 
 ## IA
 
