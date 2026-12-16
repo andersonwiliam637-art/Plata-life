@@ -4,6 +4,8 @@ import { auth } from '@/lib/auth/server';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import LifeWorkspace from '@/components/life-workspace';
 
+export const dynamic = 'force-dynamic';
+
 export default async function DashboardPage() {
   const { data: session } = await auth.getSession();
   const user = session?.user;
