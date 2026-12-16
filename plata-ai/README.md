@@ -4,7 +4,7 @@ Aplicación web mobile-first para Guatemala, con interfaz en español y moneda b
 
 ## Arquitectura
 
-- **Frontend y API:** Next.js 15 App Router + TypeScript + React 19.
+- **Frontend y API:** Next.js 16 App Router + TypeScript + React 19.
 - **Despliegue:** Vercel, conectado a este repositorio de GitHub.
 - **Identidad y sesiones:** Neon Managed Auth (Better Auth), con email/contraseña, verificación OTP y Google OAuth.
 - **Base de datos de aplicación:** Neon PostgreSQL mediante `@neondatabase/serverless`; `DATABASE_URL` solo existe en el servidor.
