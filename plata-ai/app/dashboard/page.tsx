@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { auth } from '@/lib/auth/server';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import LifeWorkspace from '@/components/life-workspace';
 
-export const dynamic = 'force-dynamic';
-
-export default async function DashboardPage() {
+async function DashboardContent() {
   const { data: session } = await auth.getSession();
   const user = session?.user;
   if (!user) redirect('/login');
@@ -41,5 +40,13 @@ export default async function DashboardPage() {
         <LifeWorkspace/>
       </section>
     </main>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<main className="dashboard-page" aria-busy="true"><section className="dash-main"><p>Cargando tu espacio personal…</p></section></main>}>
+      <DashboardContent/>
+    </Suspense>
   );
 }
