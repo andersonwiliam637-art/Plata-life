@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           description = ${note || null},
           transaction_date = ${date},
           updated_at = now()
-      WHERE id = ${id} AND user_id = ${appUserId}
+      WHERE id = ${id} AND user_id = ${appUserId} AND transfer_group_id IS NULL
       RETURNING id, account_id, transaction_type AS kind, amount::text AS amount,
         description AS note, transaction_date::text AS occurred_on, currency
     `;
