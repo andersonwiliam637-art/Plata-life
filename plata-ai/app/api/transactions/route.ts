@@ -27,6 +27,7 @@ export async function GET() {
         LEFT JOIN transaction_categories c ON c.id = t.category_id
         INNER JOIN financial_accounts a ON a.id = t.account_id
         WHERE t.user_id = ${appUserId}
+          AND t.transfer_group_id IS NULL
         ORDER BY t.transaction_date DESC, t.created_at DESC
         LIMIT 100
       `,
@@ -36,6 +37,7 @@ export async function GET() {
           COALESCE(SUM(amount) FILTER (WHERE transaction_type = 'expense'), 0)::text AS expense
         FROM financial_transactions
         WHERE user_id = ${appUserId}
+          AND transfer_group_id IS NULL
           AND transaction_date >= date_trunc('month', now() AT TIME ZONE 'America/Guatemala')::date
           AND transaction_date < (date_trunc('month', now() AT TIME ZONE 'America/Guatemala') + interval '1 month')::date
       `,
