@@ -14,7 +14,7 @@ Aplicación mobile-first para Guatemala, con interfaz en español y moneda base 
 
 El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financial_transactions, transaction_categories, budgets, financial_goals, exercises, workout_routines, routine_exercises, workout_sessions, workout_session_exercises y recurring_payments. Neon Auth mantiene sus propias tablas en el esquema neon_auth.
 
-**Advertencia:** neon/migrations/0001_plata_life.sql es una migración antigua del starter; no representa el esquema existente y no debe ejecutarse sobre la base actual. La migración neon/migrations/0002_recurring_payments.sql crea la tabla de recordatorios y se probó únicamente en la rama aislada de Preview.
+**Advertencia:** neon/migrations/0001_plata_life.sql es una migración antigua del starter; no representa el esquema existente y no debe ejecutarse sobre la base actual. La migración neon/migrations/0002_recurring_payments.sql and neon/migrations/0003_recurring_currency_width.sql crea la tabla de recordatorios y se probó únicamente en la rama aislada de Preview.
 
 ## Funcionalidad implementada en código
 
