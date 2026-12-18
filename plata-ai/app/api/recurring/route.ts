@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
   try {
     const { sql, appUserId } = await getAppUserContext(user);
     const account = await sql`
-      SELECT id, currency, is_archived FROM financial_accounts
+      SELECT id, name, currency, is_archived FROM financial_accounts
       WHERE id = ${accountId} AND user_id = ${appUserId} LIMIT 1
     `;
     if (!account[0] || account[0].is_archived) {
