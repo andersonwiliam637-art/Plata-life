@@ -71,16 +71,38 @@ export async function POST(request: NextRequest) {
   try {
     const { sql, appUserId } = await getAppUserContext(user);
     const accounts = await sql`
-      SELECT id, name, currency, is_archived
-      FROM financial_accounts
-      WHERE user_id = ${appUserId}
-        AND id IN (${fromAccountId}::uuid, ${toAccountId}::uuid)
+      SELECT
+        a.id, a.name, a.currency, a.is_archived, a.account_type,
+        (
+          a.opening_balance + COALESCE(SUM(
+            CASE
+              WHEN a.account_type = 'credit' AND t.transaction_type = 'expense' THEN t.amount
+              WHEN a.account_type = 'credit' AND t.transaction_type = 'income' THEN -t.amount
+              WHEN a.account_type <> 'credit' AND t.transaction_type = 'income' THEN t.amount
+              WHEN a.account_type <> 'credit' AND t.transaction_type = 'expense' THEN -t.amount
+              ELSE 0
+            END
+          ), 0)
+        )::text AS current_balance
+      FROM financial_accounts a
+      LEFT JOIN financial_transactions t
+        ON t.account_id = a.id AND t.user_id = a.user_id
+      WHERE a.user_id = ${appUserId}
+        AND a.id IN (${fromAccountId}::uuid, ${toAccountId}::uuid)
+      GROUP BY a.id
     `;
     if (accounts.length !== 2 || accounts.some(account => account.is_archived)) {
       return NextResponse.json({ error: 'Una de las cuentas no está disponible.' }, { status: 400 });
     }
     if (accounts.some(account => account.currency !== 'GTQ')) {
       return NextResponse.json({ error: 'Por ahora las transferencias internas están disponibles únicamente en quetzales (GTQ).' }, { status: 400 });
+    }
+    const sourceAccount = accounts.find(account => account.id === fromAccountId);
+    if (!sourceAccount || sourceAccount.account_type === 'credit') {
+      return NextResponse.json({ error: 'No se permiten transferencias desde cuentas de crédito. Utiliza una cuenta con fondos disponibles.' }, { status: 400 });
+    }
+    if (amount > Number(sourceAccount.current_balance)) {
+      return NextResponse.json({ error: 'El saldo disponible de la cuenta de origen es insuficiente.' }, { status: 409 });
     }
 
     const transferGroupId = randomUUID();
