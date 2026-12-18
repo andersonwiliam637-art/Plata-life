@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.recurring_payments (
   category_id uuid NULL REFERENCES public.transaction_categories(id) ON DELETE SET NULL,
   transaction_type text NOT NULL CHECK (transaction_type IN ('income','expense')),
   amount numeric NOT NULL CHECK (amount > 0),
-  currency character NOT NULL DEFAULT 'GTQ',
+  currency character(3) NOT NULL DEFAULT 'GTQ',
   description text NOT NULL CHECK (length(description) BETWEEN 2 AND 120),
   frequency text NOT NULL CHECK (frequency IN ('weekly','biweekly','monthly','yearly')),
   next_due_on date NOT NULL,
