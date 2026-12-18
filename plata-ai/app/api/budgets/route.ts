@@ -23,6 +23,7 @@ export async function GET() {
         SELECT SUM(t.amount) AS spent
         FROM financial_transactions t
         WHERE t.user_id = b.user_id
+          AND t.transfer_group_id IS NULL
           AND t.transaction_type = 'expense'
           AND t.transaction_date >= b.starts_on
           AND (b.ends_on IS NULL OR t.transaction_date <= b.ends_on)
