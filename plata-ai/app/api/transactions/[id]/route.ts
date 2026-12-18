@@ -87,7 +87,7 @@ export async function DELETE(_request: NextRequest, context: Context) {
     const { sql, appUserId } = await getAppUserContext(user);
     const rows = await sql`
       DELETE FROM financial_transactions
-      WHERE id = ${id} AND user_id = ${appUserId}
+      WHERE id = ${id} AND user_id = ${appUserId} AND transfer_group_id IS NULL
       RETURNING id
     `;
     if (!rows[0]) return NextResponse.json({ error: 'Movimiento no encontrado.' }, { status: 404 });
