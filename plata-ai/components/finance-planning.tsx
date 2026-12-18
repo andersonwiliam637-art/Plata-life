@@ -22,7 +22,7 @@ function guatemalaToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(new Date());
 }
 
-export default function FinancePlanning() {
+export default function FinancePlanning({ refreshKey = 0 }: { refreshKey?: number }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +59,7 @@ export default function FinancePlanning() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (refreshKey > 0) void load(); }, [refreshKey, load]);
 
   async function createGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(''); setNotice('');
