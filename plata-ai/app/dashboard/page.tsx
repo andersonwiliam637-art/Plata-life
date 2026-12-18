@@ -16,7 +16,7 @@ async function DashboardContent() {
     redirect('/login');
   }
 
-  const displayName = user.name?.trim().split(/\s+/)[0] || 'bienvenido';
+  const displayName = user.name?.replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, 40) || 'bienvenido';
 
   return (
     <main className="dashboard-page">
