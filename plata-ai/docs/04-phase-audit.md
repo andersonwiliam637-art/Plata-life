@@ -1,45 +1,37 @@
-# Strict audit — phases 1–4
+# Strict audit — current Neon migration
 
-## What is implemented in this source bundle
-- Product brief and explicit MVP/non-goals/assumptions.
-- Responsive landing page and authentication/dashboard screen design.
-- Next.js/TypeScript scaffold and Supabase client factories.
-- Email/password sign-up and sign-in flows using Supabase Auth.
-- Password reset request, callback code exchange and update-password screens drafted.
-- Server-side session check on the dashboard.
-- Middleware redirect guard for dashboard and auth routes.
-- SQL migration for profiles, creation trigger, updated timestamp and row-level security.
-- UI does not pretend receipt scanning, AI chat, transaction engine or billing is already implemented.
+## Implemented in source code (not yet certified)
+- Next.js App Router, TypeScript and responsive landing/dashboard UI.
+- Neon PostgreSQL data access through server-side `DATABASE_URL`.
+- Application API routes for accounts, transactions, budgets, goals, routines and workouts.
+- Server-side ownership mapping from authenticated identity to internal `app_users` records.
+- Cloudflare Turnstile server verification for email/password registration and sign-in.
+- Neon Managed Auth integration is being wired into this Preview branch: server SDK, API proxy, session middleware, email/password actions, email OTP verification, Google sign-in and OTP password recovery.
+- PWA manifest and vector icon on the same Preview branch.
 
-## Critical limitations (not to conceal)
-- No Supabase project credentials are present; authentication cannot be verified end-to-end until environment variables and Supabase settings are configured.
-- No database migration has been executed against a real project.
-- No dependency installation, TypeScript build, browser test, penetration test or deployment was executed in the creation environment.
-- The dashboard is an authenticated shell, not yet a financial ledger.
-- No password-reset UI, account deletion/export, MFA, rate limiting, audit log, billing, AI, receipt storage or transaction tables yet.
-- External Google Fonts import requires network access; self-host fonts for stricter privacy/reliability if needed.
-- The app should not be marketed as production-ready until the checklist below is completed.
+## Critical limitations
+- The Neon Auth code and environment configuration have not yet completed a Vercel Preview build or end-to-end browser test.
+- The preview Neon Auth branch is isolated from the Neon production branch.
+- The 11 business tables currently have RLS disabled. Each API's owner filter must pass multi-user tests.
+- The Neon production branch has not been switched to Managed Auth.
+- Shared Google OAuth credentials are for development only; production requires an owned OAuth client.
+- Shared SMTP OTP delivery is suitable for testing; production needs the configured custom SMTP provider.
+- No full backup-and-restore test, account export/deletion workflow, rate limits or audit log has been certified.
+- No AI provider or receipt OCR is connected.
 
-## Issues considered and decisions
-1. **Fake balances:** rejected. Landing preview is explicitly illustrative; signed-in dashboard displays no fabricated balances.
-2. **RLS bypass:** no service-role key is included; profile table has owner-scoped RLS and no client delete grant.
-3. **Metadata trust:** profile trigger sanitizes and bounds full_name; metadata is not authorization.
-4. **Trigger security:** `SECURITY DEFINER` uses empty `search_path`, and execution privileges are revoked from client roles.
-5. **Middleware security:** middleware redirects unauthenticated users, while dashboard independently calls server-side `getUser()`; middleware is not treated as the only control.
-6. **Future feature claims:** AI receipt scan and Q&A are marked planned; no fake buttons claim successful processing.
-7. **Scope creep:** no bank integration, payments, lending or tax/accounting compliance claims in phases 1–4.
-
-## Mandatory verification checklist before moving into production
-- [ ] Install dependencies and run `npm run build`.
-- [ ] Create Supabase project; configure `.env.local` and auth redirect URLs.
-- [ ] Apply migration in a disposable test project first; verify trigger and RLS behavior.
-- [ ] Verify signup with email confirmation enabled and disabled.
-- [ ] Verify correct login, wrong password, invalid email, duplicate account and expired session.
-- [ ] Verify user A cannot read or update user B's profile using direct API requests.
-- [ ] Verify authenticated users cannot delete profiles via client API.
-- [ ] Add automated tests for all above cases.
-- [ ] Review keyboard-only navigation, mobile viewport, reduced motion and screen-reader labels.
-- [ ] Review privacy policy, terms, data retention and incident response before public launch.
+## Required verification before production
+- [ ] Vercel Preview build passes with the new Neon Auth SDK.
+- [ ] Create a test user and receive a verification OTP.
+- [ ] Verify OTP, then sign out and sign in with email/password.
+- [ ] Verify Google OAuth on Preview.
+- [ ] Verify session survives page reload and protected page redirects while signed out.
+- [ ] Verify forgotten-password OTP and password replacement.
+- [ ] Verify Turnstile accepts the Preview host and rejects invalid tokens.
+- [ ] Verify every API rejects unauthenticated requests.
+- [ ] Verify user A cannot read, edit, archive or delete user B's data.
+- [ ] Verify persistence by creating, reloading, editing and deleting test data.
+- [ ] Run lint, dependency audit and a full Next.js production build.
+- [ ] Complete backup/restore, privacy, terms, data retention and incident-response review.
 
 ## Audit conclusion
-Phases 1–4 have been scaffolded as source code and specifications. They are **not yet certified as passing build/security tests** because credentials and a runnable environment were not available here. The next correct step is to install/configure, run the verification checklist, fix observed failures, then begin Phase 5 only after the foundation passes.
+Neon Managed Auth is provisioned on an isolated Preview branch and the source migration is in progress. This does not mean the app is already fully migrated or production-ready. Keep Production on its current deployment until Preview tests pass and a deliberate production cutover is planned.
