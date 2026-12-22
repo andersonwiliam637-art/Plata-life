@@ -27,14 +27,14 @@ export async function POST(request: NextRequest) {
       notes: exercise.instructions + ' Alternativa: ' + exercise.alternative,
     }));
 
-    const rows = await sql\`
+    const rows = await sql`
       WITH created AS (
         INSERT INTO workout_routines (user_id, name, description, days_per_week)
         VALUES (
-          \${appUserId},
-          \${template.name},
-          \${template.description + ' Preparación: ' + template.warmup.join('; ') + '. Vuelta a la calma: ' + template.cooldown.join('; ') + '. Seguridad: ' + template.safety},
-          \${template.daysPerWeek}
+          ${appUserId},
+          ${template.name},
+          ${template.description + ' Preparación: ' + template.warmup.join('; ') + '. Vuelta a la calma: ' + template.cooldown.join('; ') + '. Seguridad: ' + template.safety},
+          ${template.daysPerWeek}
         )
         RETURNING id, name, description, days_per_week, created_at
       ),
@@ -50,14 +50,14 @@ export async function POST(request: NextRequest) {
           (item->>'restSeconds')::integer,
           item->>'notes'
         FROM created
-        CROSS JOIN LATERAL jsonb_array_elements(\${JSON.stringify(exercisePayload)}::jsonb)
+        CROSS JOIN LATERAL jsonb_array_elements(${JSON.stringify(exercisePayload)}::jsonb)
           WITH ORDINALITY AS entry(item, ordinality)
         RETURNING id
       )
       SELECT created.id, created.name, created.description, created.days_per_week,
         created.created_at, (SELECT count(*)::int FROM inserted_exercises) AS exercise_count
       FROM created
-    \`;
+    `;
     if (!rows[0]) throw new Error('La rutina no se pudo crear.');
     return NextResponse.json({ routine: rows[0], exercise_count: Number(rows[0].exercise_count) }, { status: 201 });
   } catch (error) {
