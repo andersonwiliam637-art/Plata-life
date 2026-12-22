@@ -37,7 +37,6 @@ export async function GET(request: NextRequest) {
     const endpoint = new URL('https://api.pexels.com/v1/videos/search');
     endpoint.searchParams.set('query', query);
     endpoint.searchParams.set('per_page', '5');
-    endpoint.searchParams.set('orientation', 'portrait');
     endpoint.searchParams.set('size', 'medium');
     endpoint.searchParams.set('locale', 'es-ES');
 
