@@ -20,6 +20,8 @@ El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financ
 
 - Registro, login, OTP de correo, Google OAuth de desarrollo, cierre de sesión y recuperación de contraseña mediante Neon Auth.
 - Cambio de contraseña desde Seguridad, con solicitud de revocación de otras sesiones.
+- /api/routines/templates/import: copia una rutina guiada al espacio privado del usuario.
+- /api/media/pexels/videos?query=...: búsqueda autenticada de demostraciones con Pexels.
 - Registro, edición y eliminación de ingresos/gastos.
 - Cuentas GTQ de efectivo, banco, ahorro, crédito y otras.
 - Transferencias internas entre cuentas propias: un débito y un crédito vinculados. No envían dinero a bancos.
@@ -28,7 +30,10 @@ El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financ
 - Recordatorios de pagos e ingresos recurrentes; al pulsar Registrar se crea el movimiento y se avanza la fecha. No hay cargos automáticos.
 - Informes de 3, 6 y 12 meses: ingresos, gastos, flujo neto, tasa de ahorro y gastos por categoría.
 - Exportación CSV compatible con Excel y opción de imprimir/guardar el informe como PDF.
-- Registro de entrenamientos, rutinas y sesiones.
+- Registro de entrenamientos, rutinas personales y sesiones.
+- Biblioteca de 8 rutinas guiadas para entrenar en casa: iniciación, cuerpo completo, piernas/glúteos, core, cardio de bajo impacto, fuerza con mancuernas, movilidad y plan semanal.
+- Importación de programas guiados a la biblioteca privada del usuario, reutilizando workout_routines y routine_exercises; no requiere nuevas tablas.
+- Demostraciones de ejercicios bajo demanda mediante la API de Pexels. Se muestra enlace a la fuente y al creador; los videos se reproducen desde el CDN del proveedor y no se redistribuyen como archivos independientes. Requiere PEXELS_API_KEY en Vercel Preview.
 
 ## Endpoints financieros adicionales
 
@@ -58,4 +63,5 @@ Neon Auth en Preview usa correo compartido para OTP y credenciales de Google de 
 1. Copia .env.example a .env.local.
 2. Define NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET (32+ caracteres) y DATABASE_URL.
 3. Configura Turnstile para el hostname local.
-4. En plata-ai/: npm install, npm run dev.
+4. Para probar videos, obtén una clave API desde Pexels y configúrala como PEXELS_API_KEY en el entorno Preview/local (solo servidor; nunca NEXT_PUBLIC_). Consulta https://www.pexels.com/api/documentation/ y https://www.pexels.com/license/.
+5. En plata-ai/: npm install, npm run dev.
