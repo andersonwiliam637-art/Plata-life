@@ -167,7 +167,7 @@ export default function GuidedRoutines() {
 
       <div className="guided-media-policy">
         <ShieldCheck size={16}/>
-        <p><b>Contenido con procedencia:</b> los videos se consultan desde Pexels, muestran su fuente y autor, y se reproducen desde el proveedor. No se ofrecen archivos de stock para descarga independiente. Cada clip está sujeto a su licencia y a las condiciones de uso de Pexels. <a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Consultar licencia <ExternalLink size={12}/></a>.</p>
+        <p><b>Contenido con procedencia:</b> <a href="https://www.pexels.com" target="_blank" rel="noreferrer">Videos proporcionados por Pexels <ExternalLink size={12}/></a>. Los clips muestran su fuente y autor, y se reproducen desde el proveedor. No se ofrecen archivos de stock para descarga independiente. Cada clip está sujeto a su licencia y a las condiciones de uso de Pexels. <a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Consultar licencia <ExternalLink size={12}/></a>.</p>
       </div>
       <p className="guided-footnote">*La rutina con mancuernas requiere accesorios; las demás son de peso corporal o movilidad. Los programas son orientativos y no sustituyen asesoramiento médico o profesional.</p>
     </section>
