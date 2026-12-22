@@ -109,3 +109,60 @@ body{background:#06110e;color:#f2fff7}.landing{background:radial-gradient(ellips
   .report-track{background:#eee!important}
   .report-footnote{color:#555!important}
 }
+
+
+/* Guided at-home workout library */
+.guided-routines{border-color:#dce9df;background:linear-gradient(180deg,#fff,#fbfefc)}
+.guided-intro{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px;border:1px solid #dcebe0;border-radius:16px;background:linear-gradient(130deg,#f0fbf3,#f8fcf9);margin-bottom:18px}
+.guided-intro h4{font-size:1.12rem;color:#193a28;margin:10px 0 6px}
+.guided-intro p{max-width:620px;color:#6e7e73;font-size:.8rem;line-height:1.65;margin:0}
+.guided-pill{display:inline-flex;align-items:center;gap:6px;color:#23623d;font-size:.7rem;font-weight:750;background:#e0f4e6;border-radius:999px;padding:6px 9px}
+.guided-summary{display:grid;gap:8px;flex:0 0 auto;color:#476653;font-size:.74rem}
+.guided-summary span{display:flex;align-items:center;gap:7px}
+.guided-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.guided-card{border:1px solid #e2e9e3;border-radius:15px;background:#fff;overflow:hidden;min-width:0}
+.guided-card.is-open{border-color:#a9d6b6;box-shadow:0 7px 22px #1d5a3110}
+.guided-card-toggle{width:100%;display:block;text-align:left;border:0;background:transparent;padding:16px;cursor:pointer;color:inherit}
+.guided-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.guided-category{font-size:.66rem;font-weight:750;color:#2b6d45;background:#eef8f0;border-radius:999px;padding:5px 8px}
+.guided-level{font-size:.66rem;color:#7d887f}
+.guided-card-toggle h4{font-size:.93rem;color:#25392b;margin:12px 0 6px}
+.guided-card-toggle p{font-size:.74rem;line-height:1.55;color:#7a867d;margin:0}
+.guided-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:13px;color:#65786b;font-size:.68rem}
+.guided-meta span{display:flex;align-items:center;gap:5px}
+.guided-expand{display:flex;align-items:center;gap:6px;margin-top:13px;color:#247346;font-size:.7rem;font-weight:750}
+.guided-card.is-open .guided-expand svg{transform:rotate(180deg)}
+.guided-detail{padding:0 16px 16px;border-top:1px solid #edf1ed}
+.guided-detail-line{font-size:.73rem;line-height:1.6;color:#647168;margin-top:10px}
+.guided-prep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;padding:12px;border-radius:12px;background:#f6faf6}
+.guided-prep b{font-size:.71rem;color:#365840}
+.guided-prep ul{padding-left:17px;margin:7px 0 0;color:#758178;font-size:.68rem;line-height:1.55}
+.guided-exercise-list{display:grid;gap:10px}
+.guided-exercise{padding:12px;border:1px solid #edf0ed;border-radius:12px}
+.guided-exercise-title{display:flex;align-items:center;gap:9px}
+.guided-exercise-title>span{width:25px;height:25px;display:grid;place-items:center;flex:0 0 25px;border-radius:8px;background:#e8f5eb;color:#256b41;font-size:.72rem;font-weight:800}
+.guided-exercise-title>div{display:grid;gap:3px;min-width:0}
+.guided-exercise-title b{color:#35473a;font-size:.76rem}
+.guided-exercise-title small{color:#8a958d;font-size:.65rem}
+.guided-exercise>p{font-size:.7rem;line-height:1.6;color:#6b776e;margin:9px 0 0}
+.guided-exercise>p.guided-alternative{color:#477354}
+.guided-video-button{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 9px;border:1px solid #cfe4d4;border-radius:9px;background:#f4fbf5;color:#2b7246;font-size:.68rem;font-weight:700;cursor:pointer}
+.guided-video-button:disabled{opacity:.65;cursor:wait}
+.guided-video-result{margin-top:11px;padding:9px;border-radius:10px;background:#f5f8f5}
+.guided-video-result video{display:block;width:100%;max-width:320px;max-height:380px;aspect-ratio:9/16;object-fit:contain;background:#101713;border-radius:8px}
+.guided-video-credit{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px;color:#68776c;font-size:.63rem}
+.guided-video-credit a,.guided-media-policy a{display:inline-flex;align-items:center;gap:4px;color:#287047;font-weight:750}
+.guided-video-error{color:#9d4a31!important;font-size:.68rem!important}
+.guided-spin{animation:guided-spin 1s linear infinite}
+@keyframes guided-spin{to{transform:rotate(360deg)}}
+.guided-safety{display:flex;align-items:flex-start;gap:8px;padding:11px;margin-top:13px;border:1px solid #f1e7d5;border-radius:10px;background:#fffbf3;color:#76654a;font-size:.67rem;line-height:1.6}
+.guided-safety svg{flex:0 0 auto;margin-top:1px}
+.guided-import{width:100%;margin-top:12px}
+.guided-notice{display:flex;align-items:flex-start;gap:8px;padding:11px 12px;border-radius:11px;background:#eff9f0;border:1px solid #d0e8d4;color:#28643c;font-size:.75rem;line-height:1.5}
+.guided-notice svg{flex:0 0 auto}
+.guided-media-policy{display:flex;align-items:flex-start;gap:9px;margin-top:18px;padding:12px 13px;border-radius:12px;background:#f2f7f3;color:#637367;font-size:.68rem;line-height:1.6}
+.guided-media-policy>svg{flex:0 0 auto;color:#34794c;margin-top:1px}
+.guided-media-policy p{margin:0}
+.guided-footnote{font-size:.64rem;color:#8a948d;line-height:1.5;margin:10px 0 0}
+@media(max-width:760px){.guided-intro{align-items:flex-start;flex-direction:column}.guided-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.guided-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.guided-prep{grid-template-columns:1fr}.guided-card-toggle{padding:14px}.guided-detail{padding:0 12px 13px}.guided-exercise{padding:10px}.guided-summary{grid-template-columns:1fr 1fr}}
