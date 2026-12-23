@@ -1,43 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Activity, CheckCircle2, ChevronDown, CircleAlert, Clock3, Dumbbell, ExternalLink, Info, LoaderCircle, PlayCircle, ShieldCheck, Video } from 'lucide-react';
+import { Activity, CheckCircle2, ChevronDown, CircleAlert, Clock3, Dumbbell, ExternalLink, Info, ShieldCheck, Video } from 'lucide-react';
 import { GUIDED_ROUTINES, type GuidedRoutine } from '@/lib/workouts/guided-routines';
-
-type VideoItem = {
-  id: number;
-  pageUrl: string;
-  durationSeconds: number;
-  posterUrl: string;
-  videoUrl: string;
-  authorName: string;
-  authorUrl: string | null;
-  license: string;
-  source: string;
-};
-type VideoState = { loading: boolean; error: string; items: VideoItem[] };
 
 export default function GuidedRoutines() {
   const [expandedSlug, setExpandedSlug] = useState<string | null>(GUIDED_ROUTINES[0]?.slug ?? null);
   const [importingSlug, setImportingSlug] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [videoStates, setVideoStates] = useState<Record<string, VideoState>>({});
-
-  async function searchVideo(exerciseKey: string, query: string) {
-    setVideoStates((current) => ({ ...current, [exerciseKey]: { loading: true, error: '', items: current[exerciseKey]?.items ?? [] } }));
-    try {
-      const response = await fetch('/api/media/pexels/videos?query=' + encodeURIComponent(query), { cache: 'no-store' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'No se pudo buscar la demostración.');
-      setVideoStates((current) => ({ ...current, [exerciseKey]: { loading: false, error: '', items: data.videos ?? [] } }));
-    } catch (cause) {
-      setVideoStates((current) => ({
-        ...current,
-        [exerciseKey]: { loading: false, error: cause instanceof Error ? cause.message : 'No se pudo buscar el video.', items: [] },
-      }));
-    }
-  }
 
   async function importRoutine(routine: GuidedRoutine) {
     setImportingSlug(routine.slug);
@@ -74,7 +45,7 @@ export default function GuidedRoutines() {
         <div>
           <span className="guided-pill"><CheckCircle2 size={13}/> Biblioteca inicial incluida</span>
           <h4>Entrena a tu ritmo, desde casa.</h4>
-          <p>Elige tu objetivo, consulta cada movimiento y guarda el programa en tu biblioteca personal. Las rutinas creadas manualmente siguen disponibles por separado.</p>
+          <p>Elige tu objetivo, reproduce el video de apoyo y guarda el programa en tu biblioteca personal. Las rutinas creadas manualmente siguen disponibles por separado.</p>
         </div>
         <div className="guided-summary">
           <span><Dumbbell size={15}/> 8 programas</span>
@@ -89,6 +60,8 @@ export default function GuidedRoutines() {
       <div className="guided-grid">
         {GUIDED_ROUTINES.map((routine) => {
           const isOpen = expandedSlug === routine.slug;
+          const watchUrl = 'https://www.youtube.com/watch?v=' + routine.youtubeVideo.id;
+          const embedUrl = 'https://www.youtube-nocookie.com/embed/' + routine.youtubeVideo.id + '?rel=0';
           return (
             <article className={'guided-card' + (isOpen ? ' is-open' : '')} key={routine.slug}>
               <button className="guided-card-toggle" type="button" onClick={() => setExpandedSlug(isOpen ? null : routine.slug)} aria-expanded={isOpen}>
@@ -102,13 +75,39 @@ export default function GuidedRoutines() {
                   <span><Clock3 size={14}/>{routine.minutes} min</span>
                   <span><Activity size={14}/>{routine.daysPerWeek} días/semana</span>
                 </div>
-                <span className="guided-expand">{isOpen ? 'Ocultar detalles' : 'Ver ejercicios'} <ChevronDown size={15}/></span>
+                <span className="guided-expand">{isOpen ? 'Ocultar detalles' : 'Ver ejercicios y video'} <ChevronDown size={15}/></span>
               </button>
 
               {isOpen && (
                 <div className="guided-detail">
                   <div className="guided-detail-line"><b>Objetivo:</b> {routine.goal}</div>
                   <div className="guided-detail-line"><b>Equipo:</b> {routine.equipment}</div>
+
+                  <div className="guided-routine-video">
+                    <div className="guided-routine-video-heading">
+                      <div className="guided-routine-video-icon"><Video size={17}/></div>
+                      <div>
+                        <b>{routine.youtubeVideo.title}</b>
+                        <span>{routine.youtubeVideo.channel} · {routine.youtubeVideo.note}</span>
+                      </div>
+                    </div>
+                    <div className="guided-video-frame">
+                      <iframe
+                        src={embedUrl}
+                        title={routine.youtubeVideo.title}
+                        loading="lazy"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                      />
+                    </div>
+                    <div className="guided-video-credit">
+                      <span>Reproducción desde el reproductor oficial de YouTube.</span>
+                      <a href={watchUrl} target="_blank" rel="noopener noreferrer">Abrir en YouTube <ExternalLink size={12}/></a>
+                    </div>
+                    <p className="guided-video-note">El video pertenece a su canal original. La disponibilidad, los anuncios y la opción de inserción dependen de YouTube y del titular del contenido.</p>
+                  </div>
+
                   <div className="guided-prep">
                     <div><b>Calentamiento</b><ul>{routine.warmup.map((item) => <li key={item}>{item}</li>)}</ul></div>
                     <div><b>Vuelta a la calma</b><ul>{routine.cooldown.map((item) => <li key={item}>{item}</li>)}</ul></div>
@@ -117,7 +116,6 @@ export default function GuidedRoutines() {
                   <div className="guided-exercise-list">
                     {routine.exercises.map((exercise, index) => {
                       const exerciseKey = routine.slug + ':' + index;
-                      const state = videoStates[exerciseKey];
                       return (
                         <div className="guided-exercise" key={exerciseKey}>
                           <div className="guided-exercise-title">
@@ -126,29 +124,6 @@ export default function GuidedRoutines() {
                           </div>
                           <p>{exercise.instructions}</p>
                           <p className="guided-alternative"><b>Adaptación:</b> {exercise.alternative}</p>
-                          <button
-                            className="guided-video-button"
-                            type="button"
-                            disabled={state?.loading}
-                            onClick={() => void searchVideo(exerciseKey, exercise.videoQuery)}
-                          >
-                            {state?.loading ? <LoaderCircle size={15} className="guided-spin"/> : <PlayCircle size={15}/>}
-                            {state?.loading ? 'Buscando demostración…' : state?.items.length ? 'Volver a buscar video' : 'Buscar video demostrativo'}
-                          </button>
-                          {state?.error && <p className="guided-video-error">{state.error}</p>}
-                          {state?.items.map((video) => (
-                            <div className="guided-video-result" key={video.id}>
-                              <video controls playsInline preload="none" poster={video.posterUrl}>
-                                <source src={video.videoUrl} type="video/mp4"/>
-                                Tu navegador no puede reproducir este video.
-                              </video>
-                              <div className="guided-video-credit">
-                                <span>Video de {video.authorName} · Licencia Pexels</span>
-                                <a href={video.pageUrl} target="_blank" rel="noreferrer">Fuente <ExternalLink size={12}/></a>
-                                {video.authorUrl && <a href={video.authorUrl} target="_blank" rel="noreferrer">Autor <ExternalLink size={12}/></a>}
-                              </div>
-                            </div>
-                          ))}
                         </div>
                       );
                     })}
@@ -167,7 +142,7 @@ export default function GuidedRoutines() {
 
       <div className="guided-media-policy">
         <ShieldCheck size={16}/>
-        <p><b>Contenido con procedencia:</b> <a href="https://www.pexels.com" target="_blank" rel="noreferrer">Videos proporcionados por Pexels <ExternalLink size={12}/></a>. Los clips muestran su fuente y autor, y se reproducen desde el proveedor. No se ofrecen archivos de stock para descarga independiente. Cada clip está sujeto a su licencia y a las condiciones de uso de Pexels. <a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Consultar licencia <ExternalLink size={12}/></a>.</p>
+        <p><b>Videos enlazados desde YouTube:</b> Plata-Life utiliza el reproductor oficial de YouTube y no descarga ni almacena copias de videos de terceros. La reproducción puede mostrar anuncios y está sujeta a las condiciones del creador y de YouTube. Si el propietario desactiva la inserción o retira el video, el enlace alternativo permite abrirlo directamente en YouTube.</p>
       </div>
       <p className="guided-footnote">*La rutina con mancuernas requiere accesorios; las demás son de peso corporal o movilidad. Los programas son orientativos y no sustituyen asesoramiento médico o profesional.</p>
     </section>

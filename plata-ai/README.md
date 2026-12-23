@@ -21,7 +21,6 @@ El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financ
 - Registro, login, OTP de correo, Google OAuth de desarrollo, cierre de sesión y recuperación de contraseña mediante Neon Auth.
 - Cambio de contraseña desde Seguridad, con solicitud de revocación de otras sesiones.
 - /api/routines/templates/import: copia una rutina guiada al espacio privado del usuario.
-- /api/media/pexels/videos?query=...: búsqueda autenticada de demostraciones con Pexels.
 - Registro, edición y eliminación de ingresos/gastos.
 - Cuentas GTQ de efectivo, banco, ahorro, crédito y otras.
 - Transferencias internas entre cuentas propias: un débito y un crédito vinculados. No envían dinero a bancos.
@@ -33,7 +32,7 @@ El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financ
 - Registro de entrenamientos, rutinas personales y sesiones.
 - Biblioteca de 8 rutinas guiadas para entrenar en casa: iniciación, cuerpo completo, piernas/glúteos, core, cardio de bajo impacto, fuerza con mancuernas, movilidad y plan semanal.
 - Importación de programas guiados a la biblioteca privada del usuario, reutilizando workout_routines y routine_exercises; no requiere nuevas tablas.
-- Demostraciones de ejercicios bajo demanda mediante la API de Pexels. Se muestra enlace a la fuente y al creador; los videos se reproducen desde el CDN del proveedor y no se redistribuyen como archivos independientes. Requiere PEXELS_API_KEY en Vercel Preview.
+- Videos de apoyo preseleccionados para los 8 programas guiados, insertados mediante el reproductor oficial de YouTube. No se descarga ni se almacena contenido audiovisual de terceros; cada bloque incluye un enlace alternativo a YouTube.
 
 ## Endpoints financieros adicionales
 
@@ -63,5 +62,5 @@ Neon Auth en Preview usa correo compartido para OTP y credenciales de Google de 
 1. Copia .env.example a .env.local.
 2. Define NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET (32+ caracteres) y DATABASE_URL.
 3. Configura Turnstile para el hostname local.
-4. Para probar videos, obtén una clave API desde Pexels y configúrala como PEXELS_API_KEY en el entorno Preview/local (solo servidor; nunca NEXT_PUBLIC_). Consulta https://www.pexels.com/api/documentation/ y https://www.pexels.com/license/.
+4. Los videos guiados se reproducen desde YouTube mediante URLs de inserción; no requieren API Key. La disponibilidad depende de que el creador mantenga el video público y permita su inserción.
 5. En plata-ai/: npm install, npm run dev.
