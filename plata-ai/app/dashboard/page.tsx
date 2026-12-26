@@ -26,6 +26,8 @@ async function DashboardContent() {
         <a className="side-item active" href="#overview">◫ <span>Resumen</span></a>
         <a className="side-item" href="#finanzas">↔ <span>Finanzas</span></a>
         <a className="side-item" href="#fitness">⌁ <span>Fitness</span></a>
+        <a className="side-item" href="#planes">◇ <span>Planes</span></a>
+        <a className="side-item" href="#recetarios">♧ <span>Recetarios</span></a>
         <a className="side-item" href="#assistant">◉ <span>Asistente</span></a>
         <div className="sidebar-bottom">
           <ShieldCheck size={16}/><span>Sesión autenticada</span>

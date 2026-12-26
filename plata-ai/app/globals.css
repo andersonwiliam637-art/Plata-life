@@ -170,3 +170,61 @@ body{background:#06110e;color:#f2fff7}.landing{background:radial-gradient(ellips
 .guided-footnote{font-size:.64rem;color:#8a948d;line-height:1.5;margin:10px 0 0}
 @media(max-width:760px){.guided-intro{align-items:flex-start;flex-direction:column}.guided-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.guided-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.guided-prep{grid-template-columns:1fr}.guided-card-toggle{padding:14px}.guided-detail{padding:0 12px 13px}.guided-exercise{padding:10px}.guided-summary{grid-template-columns:1fr 1fr}}
+
+
+/* Subscription tiers and LATAM recipe library */
+.subscription-panel,.latam-recipes{margin-top:24px}
+.subscription-current{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border:1px solid #204c35;border-radius:13px;background:linear-gradient(120deg,#0d281d,#091910);margin-bottom:14px}
+.subscription-current>div{display:grid;gap:5px}.subscription-label{color:#77c99b;font-size:9px;font-weight:800;letter-spacing:.1em}
+.subscription-current strong{color:#ecfff3;font-size:15px}.subscription-current small{color:#8fb09a;font-size:10px}
+.subscription-active{display:flex;align-items:center;gap:6px;color:#9ef1b9;font-size:10px;font-weight:750}
+.subscription-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.subscription-tier{display:flex;flex-direction:column;min-width:0;padding:15px;border:1px solid #1c4935;border-radius:14px;background:#0a1b13}
+.subscription-tier.is-current{border-color:#54c989;box-shadow:0 0 0 1px #54c98930}
+.subscription-tier-top{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#dff8e8;font-size:12px;font-weight:800}
+.subscription-current-tag{padding:4px 6px;border-radius:99px;background:#174a31;color:#aaffc7;font-size:8px}
+.subscription-tier>strong{margin:13px 0 5px;color:#f1fff6;font-size:25px}.subscription-tier>strong small{color:#82a08e;font-size:10px;font-weight:500}
+.subscription-tier>p{min-height:38px;color:#91ad9d;font-size:10px;line-height:1.5}
+.subscription-tier ul{display:grid;gap:8px;padding:0;margin:0 0 16px;list-style:none;flex:1}
+.subscription-tier li{display:flex;align-items:flex-start;gap:6px;color:#b8d2c1;font-size:10px;line-height:1.45}
+.subscription-tier li svg{flex:0 0 auto;color:#6ce8a4;margin-top:1px}
+.subscription-cta,.subscription-current-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:9px;border:1px solid #317a50;border-radius:9px;background:#123a26;color:#baffd0;font-size:10px;font-weight:800;text-align:center}
+.subscription-cta:hover{background:#195033}.subscription-current-button{border-color:#294735;background:#0c2017;color:#789d87}
+.subscription-note{display:flex;align-items:flex-start;gap:7px;margin:13px 0 0;color:#86aa95;font-size:10px;line-height:1.6}.subscription-note svg{flex:0 0 auto;color:#7de9a7}
+.recipe-intro{padding:13px 15px;border:1px solid #1a4933;border-radius:12px;background:#0c2418}
+.recipe-intro>span{display:flex;align-items:center;gap:7px;color:#adf4c5;font-size:11px;font-weight:800}
+.recipe-intro p{margin:7px 0 0;color:#8fac9a;font-size:10px;line-height:1.5}
+.recipe-filters{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}
+.recipe-filters button{padding:7px 10px;border:1px solid #28553f;border-radius:99px;background:#0b1d14;color:#9fbea9;font-size:10px;cursor:pointer}
+.recipe-filters button.selected{background:#174a30;border-color:#3d9a64;color:#c4ffd5}
+.recipe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.recipe-card{min-width:0;border:1px solid #1c4935;border-radius:12px;background:#091a12;overflow:hidden}
+.recipe-card summary{display:grid;gap:7px;padding:13px;cursor:pointer;list-style:none}
+.recipe-card summary::-webkit-details-marker{display:none}
+.recipe-category{width:max-content;padding:4px 7px;border-radius:99px;background:#153a27;color:#9df0ba;font-size:9px;font-weight:800}
+.recipe-card summary b{color:#e6fff0;font-size:12px;line-height:1.4}
+.recipe-card summary small{color:#86a392;font-size:9px}
+.recipe-body{padding:0 13px 13px;color:#9ab8a6;font-size:10px;line-height:1.6}
+.recipe-body>p{color:#b2cbb9}.recipe-body> b{display:block;margin-top:9px;color:#d9f7e2}
+.recipe-body ul,.recipe-body ol{padding-left:17px;margin:5px 0}
+.recipe-nutrition{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px;border-radius:8px;background:#10291c}
+.recipe-nutrition span{color:#a9e9bd;font-size:9px}
+.recipe-upgrade{display:flex;align-items:center;gap:8px;margin-top:13px;padding:12px;border:1px solid #365d43;border-radius:11px;background:#14281c;color:#b7d9c0;font-size:10px;line-height:1.5}
+.recipe-upgrade svg{flex:0 0 auto;color:#a5e8b7}
+.recipe-subheading{display:flex;align-items:center;gap:9px;margin:19px 0 10px;color:#c4f5d1}
+.recipe-subheading>div{display:grid;gap:3px}.recipe-subheading b{font-size:12px}.recipe-subheading small{color:#86a392;font-size:9px}
+.weekly-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.weekly-menu article{display:grid;gap:6px;padding:11px;border:1px solid #214b35;border-radius:10px;background:#0b2016}
+.weekly-menu article>b{color:#b6f4c7;font-size:11px}.weekly-menu article span{color:#99b5a2;font-size:9px;line-height:1.4}
+.shopping-list{margin-top:12px;padding:13px;border:1px solid #214b35;border-radius:12px;background:#0b2117}
+.shopping-list>div{display:flex;align-items:center;gap:7px;color:#bdf5cc;font-size:11px}
+.shopping-list ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;padding:0;margin:12px 0 0;list-style:none}
+.shopping-list li{display:flex;align-items:flex-start;gap:6px;color:#9ab8a6;font-size:9px;line-height:1.5}
+.shopping-list li svg{flex:0 0 auto;color:#62d88c;margin-top:1px}
+.nutrition-education{margin-top:12px;padding:14px;border:1px solid #365d43;border-radius:12px;background:#12281b}
+.nutrition-education b{color:#c3f4cf;font-size:11px}.nutrition-education p{color:#9cb9a5;font-size:10px;line-height:1.65;margin:8px 0 0}
+.recipe-disclaimer{margin:12px 0 0;color:#789b87;font-size:9px;line-height:1.6}
+.guided-plan-note{display:flex;flex-direction:column;gap:4px;margin:0 0 13px;padding:11px 13px;border:1px solid #365d43;border-radius:11px;background:#14281c}
+.guided-plan-note b{color:#b7f0c5;font-size:10px}.guided-plan-note span{color:#90b09b;font-size:10px}
+@media(max-width:760px){.subscription-tier-grid{grid-template-columns:1fr}.subscription-tier>p{min-height:0}.subscription-current{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.recipe-grid,.weekly-menu{grid-template-columns:1fr}.shopping-list ul{grid-template-columns:1fr}}

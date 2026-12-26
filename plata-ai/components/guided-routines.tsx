@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { Activity, CheckCircle2, ChevronDown, CircleAlert, Clock3, Dumbbell, ExternalLink, Info, ShieldCheck, Video } from 'lucide-react';
 import { GUIDED_ROUTINES, type GuidedRoutine } from '@/lib/workouts/guided-routines';
+import type { PlanCode } from '@/lib/billing/plans';
 
-export default function GuidedRoutines() {
-  const [expandedSlug, setExpandedSlug] = useState<string | null>(GUIDED_ROUTINES[0]?.slug ?? null);
+export default function GuidedRoutines({ plan = 'free' }: { plan?: PlanCode }) {
+  const routines = plan === 'free' ? GUIDED_ROUTINES.slice(0, 2) : GUIDED_ROUTINES;
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(routines[0]?.slug ?? null);
   const [importingSlug, setImportingSlug] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -48,17 +50,18 @@ export default function GuidedRoutines() {
           <p>Elige tu objetivo, reproduce el video de apoyo y guarda el programa en tu biblioteca personal. Las rutinas creadas manualmente siguen disponibles por separado.</p>
         </div>
         <div className="guided-summary">
-          <span><Dumbbell size={15}/> 8 programas</span>
+          <span><Dumbbell size={15}/> {routines.length} programas</span>
           <span><Clock3 size={15}/> 12–30 minutos</span>
           <span><ShieldCheck size={15}/> Sin equipo obligatorio*</span>
         </div>
       </div>
 
+      {plan === 'free' && <div className="guided-plan-note"><b>Biblioteca Free</b><span>Con Pro y Premium accedes a los 8 programas completos.</span></div>}
       {notice && <p className="guided-notice"><CheckCircle2 size={16}/>{notice}</p>}
       {error && <div className="life-alert error"><CircleAlert size={16}/>{error}</div>}
 
       <div className="guided-grid">
-        {GUIDED_ROUTINES.map((routine) => {
+        {routines.map((routine) => {
           const isOpen = expandedSlug === routine.slug;
           const watchUrl = 'https://www.youtube.com/watch?v=' + routine.youtubeVideo.id;
           const embedUrl = 'https://www.youtube-nocookie.com/embed/' + routine.youtubeVideo.id + '?rel=0';

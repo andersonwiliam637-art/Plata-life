@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAppUserContext } from '@/lib/db/user';
 import { authenticatedUser, unauthorized } from '@/lib/db/auth';
 import { GUIDED_ROUTINES } from '@/lib/workouts/guided-routines';
+import { getBillingSummary } from '@/lib/billing/entitlements';
 
 export async function POST(request: NextRequest) {
   const user = await authenticatedUser();
@@ -19,6 +20,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const { sql, appUserId } = await getAppUserContext(user);
+    const billing = await getBillingSummary(sql, appUserId);
+    const routineIndex = GUIDED_ROUTINES.findIndex((item) => item.slug === slug);
+    if (billing.plan === 'free' && routineIndex >= 2) {
+      return NextResponse.json({ error: 'Esta rutina pertenece a la biblioteca Pro. Actualiza tu plan para desbloquear los 8 programas.' }, { status: 403 });
+    }
     const exercisePayload = template.exercises.map((exercise) => ({
       name: exercise.name,
       sets: exercise.sets,
