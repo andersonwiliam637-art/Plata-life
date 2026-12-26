@@ -17,7 +17,7 @@ Financial information is scattered across cash, bank accounts, messages, and pap
 ## MVP scope (phases 1–10)
 - Phase 1: product requirements, audience, risk assumptions, MVP boundaries.
 - Phase 2: responsive visual system and key screens.
-- Phase 3: Next.js/TypeScript app foundation, Supabase/Postgres architecture, environment setup.
+- Phase 3: Next.js/TypeScript app foundation, Neon Managed Auth + Neon Postgres architecture, environment setup.
 - Phase 4: real authentication and user profile foundation.
 - Phase 5: accounts, transactions, categories, transfers, budgets and deterministic balance calculations.
 - Phase 6: optional AI receipt extraction and Q&A, with user confirmation before saving.

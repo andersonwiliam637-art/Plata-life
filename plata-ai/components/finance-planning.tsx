@@ -22,7 +22,7 @@ function guatemalaToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(new Date());
 }
 
-export default function FinancePlanning() {
+export default function FinancePlanning({ refreshKey = 0 }: { refreshKey?: number }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +59,7 @@ export default function FinancePlanning() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (refreshKey > 0) void load(); }, [refreshKey, load]);
 
   async function createGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(''); setNotice('');
@@ -195,7 +196,9 @@ export default function FinancePlanning() {
               {budgets.map(budget => {
                 const limit = Number(budget.amount_limit);
                 const spent = Number(budget.spent);
-                const progress = limit > 0 ? Math.max(0, Math.min(100, spent / limit * 100)) : 0;
+                const ratio = limit > 0 ? spent / limit : 0;
+                const progress = Math.max(0, Math.min(100, ratio * 100));
+                const budgetStatus = ratio >= 1 ? 'Límite superado' : ratio >= 0.9 ? 'Atención: más del 90% utilizado' : ratio >= 0.7 ? 'Aviso: más del 70% utilizado' : 'Dentro del límite';
                 return (
                   <div className="life-planning-item" key={budget.id}>
                     <div className="life-planning-top">
@@ -205,6 +208,7 @@ export default function FinancePlanning() {
                     <div className="life-planning-values"><strong>{money(spent)}</strong><span>de {money(limit)}</span></div>
                     <div className="life-progress-track"><div className={'life-progress-fill' + (spent > limit ? ' over' : '')} style={{ width: String(progress) + '%' }}/></div>
                     <small className="life-planning-hint">Disponible: {money(Number(budget.remaining))}</small>
+                    <small className={'budget-status ' + (ratio >= 1 ? 'over' : ratio >= 0.7 ? 'warning' : '')}>{budgetStatus}</small>
                   </div>
                 );
               })}

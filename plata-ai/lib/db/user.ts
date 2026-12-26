@@ -1,9 +1,14 @@
-import type { User } from '@supabase/supabase-js';
 import { getSql } from '@/lib/db/neon';
 
-export async function getAppUserContext(user: User) {
+type AuthenticatedIdentity = {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+};
+
+export async function getAppUserContext(user: AuthenticatedIdentity) {
   const sql = getSql();
-  const rawName = user.user_metadata?.full_name;
+  const rawName = user.name;
   const displayName = typeof rawName === 'string'
     ? rawName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80) || null
     : null;
@@ -11,7 +16,7 @@ export async function getAppUserContext(user: User) {
 
   const rows = await sql`
     INSERT INTO app_users (auth_provider, auth_subject, email, display_name)
-    VALUES ('supabase', ${user.id}, ${email}, ${displayName})
+    VALUES ('neon', ${user.id}, ${email}, ${displayName})
     ON CONFLICT (auth_provider, auth_subject)
     DO UPDATE SET
       email = COALESCE(EXCLUDED.email, app_users.email),

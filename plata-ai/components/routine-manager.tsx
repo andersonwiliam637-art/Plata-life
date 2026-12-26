@@ -50,6 +50,11 @@ export default function RoutineManager({ onWorkoutCreated }: Props) {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const refresh = () => { void load(); };
+    window.addEventListener('plata-life:routines-updated', refresh);
+    return () => window.removeEventListener('plata-life:routines-updated', refresh);
+  }, [load]);
 
   async function createRoutine(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(''); setNotice('');
@@ -151,7 +156,7 @@ export default function RoutineManager({ onWorkoutCreated }: Props) {
     <section className="life-card routine-manager" id="rutinas">
       <div className="life-card-heading">
         <div className="life-icon fitness"><Dumbbell size={20}/></div>
-        <div><h3>Rutinas de entrenamiento</h3><p>Organiza ejercicios y registra sesiones a partir de una rutina</p></div>
+        <div><h3>Mis rutinas manuales</h3><p>Crea tus propios planes o continúa las rutinas guiadas que guardaste arriba</p></div>
       </div>
       {error && <div className="life-alert error"><CircleAlert size={17}/>{error}<button type="button" onClick={() => void load()}>Reintentar</button></div>}
       {notice && <p className="life-inline-notice">{notice}</p>}

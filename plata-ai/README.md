@@ -1,67 +1,66 @@
-# PLATA LIFE — finanzas personales + fitness
+# PLATA LIFE — finanzas personales + bienestar físico
 
-Aplicación web mobile-first para Guatemala, con interfaz en español y moneda base GTQ. PLATA LIFE combina control de dinero, cuentas, presupuestos, metas de ahorro y registro de actividad física.
+Aplicación mobile-first para Guatemala, con interfaz en español y moneda base GTQ. PLATA LIFE combina control de dinero, presupuestos, metas, recordatorios, informes y registro de bienestar físico.
 
 ## Arquitectura
 
-- **Frontend y API:** Next.js 15 App Router + TypeScript + React 19.
-- **Despliegue previsto:** Vercel, conectado a este repositorio de GitHub.
-- **Autenticación:** Supabase Auth. El servidor valida cada sesión con `getUser()`.
-- **Base de datos de aplicación:** Neon PostgreSQL. La conexión `DATABASE_URL` existe solo en el servidor.
-- **Identidad interna:** `app_users` enlaza `auth_provider='supabase'` y el UUID de Supabase con el UUID interno usado por las tablas de Neon.
+- **Frontend y API:** Next.js 16 App Router + TypeScript + React 19.
+- **Despliegue:** Vercel.
+- **Identidad:** Neon Managed Auth (Better Auth), email/contraseña, verificación OTP y Google OAuth.
+- **Base de datos:** Neon PostgreSQL mediante @neondatabase/serverless; DATABASE_URL solo en servidor.
+- **Anti-bots:** Cloudflare Turnstile en registro e inicio de sesión.
 
-## Esquema Neon verificado
+## Esquema Neon
 
-El proyecto Neon conectado de PLATA LIFE contiene estas 11 tablas: `app_users`, `financial_accounts`, `financial_transactions`, `transaction_categories`, `budgets`, `financial_goals`, `exercises`, `workout_routines`, `routine_exercises`, `workout_sessions` y `workout_session_exercises`.
+El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financial_transactions, transaction_categories, budgets, financial_goals, exercises, workout_routines, routine_exercises, workout_sessions, workout_session_exercises y recurring_payments. Neon Auth mantiene sus propias tablas en el esquema neon_auth.
 
-**Advertencia de migraciones:** `neon/migrations/0001_plata_life.sql` es un esquema antiguo del starter y NO representa este esquema real de 11 tablas. No lo ejecutes sobre la base actual. Las API de esta rama se alinean con las tablas verificadas en el proyecto Neon existente. Una instalación nueva necesita una migración inicial nueva, revisada y probada por separado.
+**Advertencia:** neon/migrations/0001_plata_life.sql es una migración antigua del starter; no representa el esquema existente y no debe ejecutarse sobre la base actual. La migración neon/migrations/0002_recurring_payments.sql and neon/migrations/0003_recurring_currency_width.sql crea la tabla de recordatorios y se probó únicamente en la rama aislada de Preview.
 
-## Funcionalidad conectada en esta rama de trabajo
+## Funcionalidad implementada en código
 
-- Registro e inicio de sesión por Supabase Auth.
-- Registro de ingresos y gastos en cuentas propiedad de la persona autenticada.
-- Resumen mensual de ingresos y gastos calculado por Neon sobre el ledger completo, no solo sobre la lista reciente.
-- Administración de cuentas: efectivo, banco, ahorro, crédito y otras. Archivar conserva el historial.
-- Edición y eliminación de movimientos y sesiones con comprobación del propietario.
-- Registro de sesiones de entrenamiento con duración, fecha y notas.
-- Creación, visualización y eliminación de presupuestos y metas financieras.
-- Las cifras del landing son ilustrativas y se identifican como tales; el panel autenticado usa datos de la cuenta.
+- Registro, login, OTP de correo, Google OAuth de desarrollo, cierre de sesión y recuperación de contraseña mediante Neon Auth.
+- Cambio de contraseña desde Seguridad, con solicitud de revocación de otras sesiones.
+- /api/routines/templates/import: copia una rutina guiada al espacio privado del usuario.
+- Registro, edición y eliminación de ingresos/gastos.
+- Cuentas GTQ de efectivo, banco, ahorro, crédito y otras.
+- Transferencias internas entre cuentas propias: un débito y un crédito vinculados. No envían dinero a bancos.
+- Presupuestos y metas.
+- Indicadores visuales de presupuesto en 70%, 90% y 100%.
+- Recordatorios de pagos e ingresos recurrentes; al pulsar Registrar se crea el movimiento y se avanza la fecha. No hay cargos automáticos.
+- Informes de 3, 6 y 12 meses: ingresos, gastos, flujo neto, tasa de ahorro y gastos por categoría.
+- Exportación CSV compatible con Excel y opción de imprimir/guardar el informe como PDF.
+- Registro de entrenamientos, rutinas personales y sesiones.
+- Biblioteca de 8 rutinas guiadas para entrenar en casa: iniciación, cuerpo completo, piernas/glúteos, core, cardio de bajo impacto, fuerza con mancuernas, movilidad y plan semanal.
+- Importación de programas guiados a la biblioteca privada del usuario, reutilizando workout_routines y routine_exercises; no requiere nuevas tablas.
+- Videos de apoyo preseleccionados para los 8 programas guiados, insertados mediante el reproductor oficial de YouTube. No se descarga ni se almacena contenido audiovisual de terceros; cada bloque incluye un enlace alternativo a YouTube.
+
+## Endpoints financieros adicionales
+
+- /api/transfers y /api/transfers/[id]: transferencias internas propias.
+- /api/recurring, /api/recurring/[id] y /api/recurring/[id]/pay: recordatorios y registro confirmado de pago/ingreso.
+- /api/reports?months=3|6|12: agregados para informes.
+- /api/transactions y /api/budgets: excluyen transferencias vinculadas de los cálculos de ingresos/gastos y presupuesto.
+
+Todas las APIs deben verificar Neon Auth en el servidor, resolver la identidad interna y filtrar por propietario. Nunca confiar en un user_id enviado por el navegador.
+
+## Límites funcionales importantes
+
+- No se conecta a bancos, no lee credenciales bancarias, no inicia transferencias bancarias y no custodia dinero.
+- Los recordatorios no envían push ni ejecutan débitos. El usuario confirma cada movimiento.
+- Las alertas de presupuesto y vencimientos se muestran dentro de la aplicación cuando se consulta el dashboard.
+- La opción PDF usa la impresión del navegador; CSV es exportación nativa y compatible con Excel.
+- No hay IA conectada en este MVP.
+
+## Seguridad y producción
+
+El esquema de aplicación actualmente tiene RLS desactivado; la defensa depende de DATABASE_URL privada y de filtros de propietario en todas las APIs. Antes de Production deben completarse pruebas con dos usuarios para todos los endpoints, pruebas de concurrencia de transferencias/pagos recurrentes, validación de cálculos, backup/restauración, límites de tasa, auditoría, exportación/borrado, privacidad y términos.
+
+Neon Auth en Preview usa correo compartido para OTP y credenciales de Google de desarrollo. Para producción se necesita SMTP propio y credenciales OAuth de Google propias. No fusionar el PR ni aplicar 0002_recurring_payments.sql a Production hasta cerrar la validación y preparar rollback.
 
 ## Configuración local
 
-Requisitos: Node.js 20.9+ y npm.
-
-1. Copia `.env.example` a `.env.local`.
-2. Configura `DATABASE_URL` con la conexión pooled de Neon. Nunca la marques como `NEXT_PUBLIC_*`.
-3. Configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (o la publishable key compatible).
-4. En Supabase Auth, configura Site URL y Redirect URLs para el origen local y `/auth/callback`.
-5. En `plata-ai/`, ejecuta `npm install`, `npm run dev` y visita `http://localhost:3000`.
-
-## Endpoints principales
-
-- `/api/transactions`: GET/POST.
-- `/api/transactions/[id]`: PATCH/DELETE.
-- `/api/accounts`: GET/POST.
-- `/api/accounts/[id]`: PATCH y archivado mediante DELETE.
-- `/api/budgets` y `/api/budgets/[id]`: GET/POST/PATCH/DELETE.
-- `/api/goals` y `/api/goals/[id]`: GET/POST/PATCH/DELETE.
-- `/api/workouts`: GET/POST.
-- `/api/workouts/[id]`: PATCH/DELETE.
-- `/api/routines` y `/api/routines/[id]`: gestión de rutinas.
-- `/api/routines/[id]/exercises` y `/api/routines/[id]/exercises/[exerciseId]`: ejercicios dentro de una rutina.
-
-Todas las rutas de datos verifican la sesión Supabase, resuelven el usuario interno Neon en el servidor y filtran por ese ID. No se confía en un `user_id` recibido del navegador. Las consultas se parametrizan mediante el cliente Neon.
-
-## Límites de seguridad y estado de producción
-
-El esquema Neon actual tiene RLS desactivado en las 11 tablas. La defensa en esta arquitectura depende de que Neon solo sea accesible por `DATABASE_URL` del servidor y de que cada ruta aplique siempre el filtro de propietario. Esto requiere pruebas específicas multiusuario antes de producción. No pongas `DATABASE_URL` en el cliente ni en variables `NEXT_PUBLIC_*`.
-
-**No está certificado para producción todavía.** Aún falta ejecutar instalación, lint, build, pruebas de rutas con dos usuarios, pruebas de persistencia en el Neon del propietario, revisión de seguridad, límites de tasa, exportación/borrado de datos, backups con una restauración probada, política de privacidad y términos. Las credenciales reales de Supabase/Neon no están presentes en el repositorio y no se han solicitado en el chat.
-
-## CI y despliegue
-
-La rama `feat/plata-life-neon-alignment` incorpora un workflow GitHub Actions para instalar, ejecutar ESLint y compilar Next.js. La aplicación aún no se ha desplegado ni conectado a un proyecto Vercel de PLATA LIFE en el equipo actualmente conectado. El despliegue debe hacerse primero como Preview, con variables de Preview, y validarse antes de conectar el dominio de producción.
-
-## IA
-
-El asistente y la lectura inteligente de recibos son conceptos futuros. No hay un modelo IA conectado en esta versión. No se envían datos financieros personales a un modelo.
+1. Copia .env.example a .env.local.
+2. Define NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET (32+ caracteres) y DATABASE_URL.
+3. Configura Turnstile para el hostname local.
+4. Los videos guiados se reproducen desde YouTube mediante URLs de inserción; no requieren API Key. La disponibilidad depende de que el creador mantenga el video público y permita su inserción.
+5. En plata-ai/: npm install, npm run dev.
