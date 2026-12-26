@@ -7,7 +7,8 @@ const categories: Array<'Todas' | RecipeCategory> = ['Todas','Desayuno','Almuerz
 export default function LatamRecipes({ plan }: { plan: PlanCode }) {
  const [category,setCategory]=useState<'Todas'|RecipeCategory>('Todas');
  const paid=plan!=='free';
- const visible=useMemo(()=>LATAM_RECIPES.filter((recipe,index)=>paid||index<4).filter(recipe=>category==='Todas'||recipe.category===category),[paid,category]);
+ const freeRecipeIds = ['avena-banano','pollo-arroz','tortilla-verduras','fruta-mani'];
+ const visible=useMemo(()=>LATAM_RECIPES.filter(recipe=>paid||freeRecipeIds.includes(recipe.id)).filter(recipe=>category==='Todas'||recipe.category===category),[paid,category]);
  const byId=new Map(LATAM_RECIPES.map(recipe=>[recipe.id,recipe]));
  return <section className="life-card latam-recipes" id="recetarios">
   <div className="life-card-heading"><div className="life-icon finance"><BookOpen size={20}/></div><div><h3>Recetario LATAM</h3><p>Ideas prácticas con ingredientes cotidianos de Latinoamérica</p></div></div>
