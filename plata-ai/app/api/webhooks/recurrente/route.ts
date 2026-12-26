@@ -160,8 +160,15 @@ export async function POST(request: NextRequest) {
         const product = object(payload.product);
         const subscription = object(payload.subscription);
         const start = safeDate(subscription.current_period_start ?? payload.current_period_start);
-        const end = safeDate(subscription.current_period_end ?? payload.current_period_end);
-        const cancelAtEnd = Boolean(subscription.cancel_at_period_end ?? payload.cancel_at_period_end ?? false);
+        const currentPeriodEnd = safeDate(subscription.current_period_end ?? payload.current_period_end);
+        const cancelAtDate = safeDate(subscription.cancel_at ?? payload.cancel_at);
+        const scheduledCancellation = Boolean(
+          subscription.cancel_at_period_end ?? payload.cancel_at_period_end
+          ?? (cancelAtDate && Date.parse(cancelAtDate) > Date.now())
+        );
+        // If cancellation is scheduled for a future date, retain access only until that date.
+        const end = scheduledCancellation ? (cancelAtDate ?? currentPeriodEnd) : (currentPeriodEnd ?? cancelAtDate);
+        const cancelAtEnd = scheduledCancellation;
         const paymentId = eventType.startsWith('intent.') ? string(event.id) : null;
         const actionId = planCode === 'pro' ? 'ACT_7YGC1V2L' : 'ACT_OXLWQ49G';
 
