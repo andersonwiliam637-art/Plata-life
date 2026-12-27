@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 
-type SqlClient = ReturnType<typeof neon>;
+type SqlClient = ReturnType<typeof getSql>;
 type RlsScope = {
   appUserId?: string;
   authSubject?: string;
