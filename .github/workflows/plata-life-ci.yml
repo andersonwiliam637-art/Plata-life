@@ -26,16 +26,22 @@ jobs:
           cache-dependency-path: plata-ai/package.json
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-
       - name: Dependency security audit
-        run: |
-          npm audit --json > audit-report.json || true
-          node -e 'const r=require("./audit-report.json"); for (const [name,v] of Object.entries(r.vulnerabilities || {})) { const via=(v.via || []).map(x => typeof x === "string" ? x : x.name + ": " + x.title); console.log(JSON.stringify({name,severity:v.severity,range:v.range,via,fixAvailable:v.fixAvailable})); }'
+        run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
       - name: Production build
-        # Isolated placeholders: the build initializes Neon Auth config but does not call it.
         env:
           NEON_AUTH_BASE_URL: https://ci.invalid/neondb/auth
           NEON_AUTH_COOKIE_SECRET: ci-only-placeholder-secret-never-used-outside-build
         run: npm run build
+      - name: Protected API smoke test
+        env:
+          NEON_AUTH_BASE_URL: https://ci.invalid/neondb/auth
+          NEON_AUTH_COOKIE_SECRET: ci-only-placeholder-secret-never-used-outside-build
+          SMOKE_TEST_URL: http://127.0.0.1:3000
+        run: |
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/plata-life-next.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          node scripts/api-smoke.mjs
