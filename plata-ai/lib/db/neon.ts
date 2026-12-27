@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Neon's Proxy transaction boundary uses an internal query-promise shape; casts stay localized to this adapter. */
 import { neon } from '@neondatabase/serverless';
 
 type SqlClient = ReturnType<typeof getSql>;
