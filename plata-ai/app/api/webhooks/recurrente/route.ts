@@ -87,10 +87,13 @@ function safeDate(value: unknown): string | null {
 }
 
 export async function GET() {
+  const configured = Boolean(process.env.RECURRENTE_WEBHOOK_SECRET);
   return NextResponse.json({
     service: 'Plata-Life / Recurrente',
-    status: 'ready-for-configuration',
-    message: 'Webhook público disponible. Configura RECURRENTE_WEBHOOK_SECRET en Vercel Preview.',
+    status: configured ? 'configured' : 'pending-configuration',
+    message: configured
+      ? 'Endpoint listo para validar y procesar eventos firmados.'
+      : 'Falta configurar el secreto de firma en el entorno de despliegue.',
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
