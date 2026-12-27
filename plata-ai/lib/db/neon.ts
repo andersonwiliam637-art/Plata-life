@@ -35,11 +35,11 @@ export function withRlsScope(base: SqlClient, scope: RlsScope): SqlClient {
         // Neon builds the query promises while evaluating the array argument.
         // Let those tagged templates remain raw, then prepend one scoped SET.
         buildingExplicitTransaction = true;
-        return (queries: unknown[], ...options: unknown[]) => {
+        return (queries: any[], ...options: any[]) => {
           buildingExplicitTransaction = false;
-          const transaction = Reflect.get(target, 'transaction', target);
+          const transaction = Reflect.get(target, 'transaction', target) as any;
           return transaction.call(target, [contextStatement(), ...queries], ...options)
-            .then((results: unknown[]) => results.slice(1));
+            .then((results: any[]) => results.slice(1));
         };
       }
 
