@@ -1,10 +1,10 @@
 # Architecture and threat model — Neon Auth
 
 ## Chosen architecture
-- Next.js 15 App Router + TypeScript for server-rendered pages and API routes.
+- Next.js 16 App Router + TypeScript for server-rendered pages and API routes.
 - Neon Managed Auth (Better Auth) is the identity and session provider.
 - Neon PostgreSQL stores the application records.
-- The server uses `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` and a private pooled `DATABASE_URL`.
+- The server uses `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` and a private pooled `DATABASE_URL`. Vercel Preview is already on the Neon Auth code path; Vercel Production still serves the previous Supabase Auth commit pending a controlled cutover.
 - Cloudflare Turnstile remains as a server-verified anti-bot check for email/password registration and sign-in.
 - No Supabase client, project key, or service-role key is required by the application.
 
@@ -17,8 +17,8 @@
 
 ## Current data ownership model
 - Neon Auth user ID is mapped to the internal UUID in `app_users` with `auth_provider='neon'`.
-- Every financial and fitness API must resolve the authenticated user on the server and filter records by that internal ID.
-- RLS is currently disabled on the 11 application tables. The present protection depends on private server-side database access and owner-scoped SQL in every route. This is a known limitation, not a completed database security control.
+- Every financial and fitness API must resolve the authenticated user on the server and filter records by that internal ID. Internal transfers must lock both accounts in a deterministic order and recalculate the source balance inside the same Neon transaction before inserting either ledger row.
+- RLS is currently disabled on the public business tables inspected in both environments. The present protection depends on private server-side database access and owner-scoped SQL in every route. This is a known limitation, not a completed database security control.
 - User-provided IDs or metadata must never determine authorization.
 
 ## Threats and mitigations
