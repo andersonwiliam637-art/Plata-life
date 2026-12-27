@@ -2,7 +2,7 @@
 
 ## Verified implementation state — 27 December 2026
 - The GitHub feature branch `feat/plata-life-pwa-branding` contains the Neon Auth application code, Cloudflare Turnstile, PWA shell, finance modules, recurring reminders, reports, recipes and guided routines.
-- Vercel Preview for the feature branch is READY; the latest code changes must still pass the updated CI and Preview build.
+- Verified release candidate commit: 9421f80508114e09575f689f3da4e1014ba9546c. Vercel Preview is READY. GitHub Actions passed dependency installation, npm audit (0 vulnerabilities), ESLint, Next.js production build and the protected-API unauthenticated smoke test.
 - The Neon project has a `production` branch and an isolated `plata-life-auth-preview` branch. Neon Managed Auth (Better Auth) is provisioned on both.
 - The Vercel Production deployment still serves `main`, whose login actions and middleware use Supabase Auth. The new Neon Auth code is not yet promoted to Vercel Production.
 - Production contains `app_subscriptions`, `billing_webhook_events`, and `app_users.email_verified`. Production does not contain `recurring_payments`.
@@ -19,7 +19,7 @@
 - No AI provider or receipt OCR is connected. Guided video examples use external YouTube embeds; Pexels API credentials are not required for the current implementation.
 
 ## Required verification before production
-- [ ] CI passes dependency audit, lint, Next.js build and unauthenticated API smoke checks.
+- [x] CI passes dependency audit (0 vulnerabilities), lint, Next.js build and unauthenticated API smoke checks.
 - [ ] Preview sign-up, OTP delivery, OTP confirmation, sign-out and email/password login work in a real browser.
 - [ ] Session survives reload and protected routes redirect while signed out.
 - [ ] Password recovery and replacement work.
