@@ -18,7 +18,6 @@ export default function LatamRecipes({ plan }: { plan: PlanCode }) {
  const [error,setError]=useState('');
  useEffect(()=>{
   let active=true;
-  setLoading(true);setError('');
   fetch('/api/nutrition/recipes',{cache:'no-store'}).then(async response=>{
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'No se pudo cargar el recetario.');
