@@ -1,37 +1,38 @@
-# Strict audit — current Neon migration
+# Strict audit — Neon Auth release gate
 
-## Implemented in source code (not yet certified)
-- Next.js App Router, TypeScript and responsive landing/dashboard UI.
-- Neon PostgreSQL data access through server-side `DATABASE_URL`.
-- Application API routes for accounts, transactions, budgets, goals, routines and workouts.
-- Server-side ownership mapping from authenticated identity to internal `app_users` records.
-- Cloudflare Turnstile server verification for email/password registration and sign-in.
-- Neon Managed Auth integration is being wired into this Preview branch: server SDK, API proxy, session middleware, email/password actions, email OTP verification, Google sign-in and OTP password recovery.
-- PWA manifest and vector icon on the same Preview branch.
+## Verified implementation state — 27 December 2026
+- The GitHub feature branch `feat/plata-life-pwa-branding` contains the Neon Auth application code, Cloudflare Turnstile, PWA shell, finance modules, recurring reminders, reports, recipes and guided routines.
+- Vercel Preview for the feature branch is READY; the latest code changes must still pass the updated CI and Preview build.
+- The Neon project has a `production` branch and an isolated `plata-life-auth-preview` branch. Neon Managed Auth (Better Auth) is provisioned on both.
+- The Vercel Production deployment still serves `main`, whose login actions and middleware use Supabase Auth. The new Neon Auth code is not yet promoted to Vercel Production.
+- Production contains `app_subscriptions`, `billing_webhook_events`, and `app_users.email_verified`. Production does not contain `recurring_payments`.
+- Preview contains `recurring_payments`; the currency column was verified as `character(3)` in Preview.
+- Production and Preview each had zero enabled RLS flags on the inspected public business tables.
 
 ## Critical limitations
-- The Neon Auth code and environment configuration have not yet completed a Vercel Preview build or end-to-end browser test.
-- The preview Neon Auth branch is isolated from the Neon production branch.
-- The 11 business tables currently have RLS disabled. Each API's owner filter must pass multi-user tests.
-- The Neon production branch has not been switched to Managed Auth.
-- Shared Google OAuth credentials are for development only; production requires an owned OAuth client.
-- Shared SMTP OTP delivery is suitable for testing; production needs the configured custom SMTP provider.
-- No full backup-and-restore test, account export/deletion workflow, rate limits or audit log has been certified.
-- No AI provider or receipt OCR is connected.
+- A READY build is not an authenticated end-to-end certification.
+- Production authentication infrastructure and deployed application code are currently out of sync. Do not redeploy the old `main` commit with the current Production environment variables.
+- All public business tables inspected have RLS disabled. Authorization currently relies on server-side Neon Auth session checks and owner-scoped SQL. This remains a release blocker until cross-user tests pass and an explicit database isolation strategy is approved.
+- Production SMTP is still the shared Neon sender. Configure an owned SMTP provider before public launch.
+- Google OAuth is disabled for Production until the application's own OAuth client credentials and callback origins are configured.
+- Account export/deletion, rate limiting, audit trail, backup/restore certification and incident response are not complete.
+- No AI provider or receipt OCR is connected. Guided video examples use external YouTube embeds; Pexels API credentials are not required for the current implementation.
 
 ## Required verification before production
-- [ ] Vercel Preview build passes with the new Neon Auth SDK.
-- [ ] Create a test user and receive a verification OTP.
-- [ ] Verify OTP, then sign out and sign in with email/password.
-- [ ] Verify Google OAuth on Preview.
-- [ ] Verify session survives page reload and protected page redirects while signed out.
-- [ ] Verify forgotten-password OTP and password replacement.
-- [ ] Verify Turnstile accepts the Preview host and rejects invalid tokens.
-- [ ] Verify every API rejects unauthenticated requests.
-- [ ] Verify user A cannot read, edit, archive or delete user B's data.
-- [ ] Verify persistence by creating, reloading, editing and deleting test data.
-- [ ] Run lint, dependency audit and a full Next.js production build.
-- [ ] Complete backup/restore, privacy, terms, data retention and incident-response review.
+- [ ] CI passes dependency audit, lint, Next.js build and unauthenticated API smoke checks.
+- [ ] Preview sign-up, OTP delivery, OTP confirmation, sign-out and email/password login work in a real browser.
+- [ ] Session survives reload and protected routes redirect while signed out.
+- [ ] Password recovery and replacement work.
+- [ ] Turnstile accepts the Preview hostname and rejects invalid or missing tokens.
+- [ ] Every API rejects unauthenticated requests.
+- [ ] Two separate users cannot read, change or delete one another's finance, profile or fitness records.
+- [ ] Transfers remain balanced under concurrent requests and cannot use an archived, foreign or credit source account.
+- [ ] Recurring reminders create exactly one transaction per due date, then advance the date exactly once.
+- [ ] Recurrente webhook signatures, retries, duplicate events, subscription activation and cancellation are verified against provider test events.
+- [ ] Production migration for `recurring_payments` is reviewed, backed up and applied during a controlled window.
+- [ ] Production database and Vercel deployment are aligned on the same Neon Auth release.
+- [ ] Owned SMTP, Google OAuth credentials (if offered), domain origins and rollback are configured.
+- [ ] Backup/restore, privacy, terms, export and account deletion are reviewed.
 
 ## Audit conclusion
-Neon Managed Auth is provisioned on an isolated Preview branch and the source migration is in progress. This does not mean the app is already fully migrated or production-ready. Keep Production on its current deployment until Preview tests pass and a deliberate production cutover is planned.
+The feature branch is the candidate release, not yet the live application. Keep the Vercel Production alias on its existing deployment until the updated Preview passes the functional and security checklist and the Neon Production schema is reconciled.
