@@ -70,52 +70,96 @@ export async function POST(request: NextRequest) {
 
   try {
     const { sql, appUserId } = await getAppUserContext(user);
-    const accounts = await sql`
-      SELECT
-        a.id, a.name, a.currency, a.is_archived, a.account_type,
-        (
-          a.opening_balance + COALESCE(SUM(
-            CASE
-              WHEN a.account_type = 'credit' AND t.transaction_type = 'expense' THEN t.amount
-              WHEN a.account_type = 'credit' AND t.transaction_type = 'income' THEN -t.amount
-              WHEN a.account_type <> 'credit' AND t.transaction_type = 'income' THEN t.amount
-              WHEN a.account_type <> 'credit' AND t.transaction_type = 'expense' THEN -t.amount
-              ELSE 0
-            END
-          ), 0)
-        )::text AS current_balance
-      FROM financial_accounts a
-      LEFT JOIN financial_transactions t
-        ON t.account_id = a.id AND t.user_id = a.user_id
-      WHERE a.user_id = ${appUserId}
-        AND a.id IN (${fromAccountId}::uuid, ${toAccountId}::uuid)
-      GROUP BY a.id
-    `;
-    if (accounts.length !== 2 || accounts.some(account => account.is_archived)) {
-      return NextResponse.json({ error: 'Una de las cuentas no está disponible.' }, { status: 400 });
-    }
-    if (accounts.some(account => account.currency !== 'GTQ')) {
-      return NextResponse.json({ error: 'Por ahora las transferencias internas están disponibles únicamente en quetzales (GTQ).' }, { status: 400 });
-    }
-    const sourceAccount = accounts.find(account => account.id === fromAccountId);
-    if (!sourceAccount || sourceAccount.account_type === 'credit') {
-      return NextResponse.json({ error: 'No se permiten transferencias desde cuentas de crédito. Utiliza una cuenta con fondos disponibles.' }, { status: 400 });
-    }
-    if (amount > Number(sourceAccount.current_balance)) {
-      return NextResponse.json({ error: 'El saldo disponible de la cuenta de origen es insuficiente.' }, { status: 409 });
-    }
-
     const transferGroupId = randomUUID();
+
+    // One PostgreSQL statement keeps the source lock, balance check and both
+    // ledger entries in the same transaction. Competing transfers from the
+    // same account must wait and then recalculate the balance.
     const rows = await sql`
-      INSERT INTO financial_transactions
-        (user_id, account_id, transaction_type, amount, currency, description, transaction_date, transfer_group_id)
-      VALUES
-        (${appUserId}, ${fromAccountId}, 'expense', ${amount.toFixed(2)}, 'GTQ',
-          ${note || 'Transferencia interna'}, ${date}, ${transferGroupId}),
-        (${appUserId}, ${toAccountId}, 'income', ${amount.toFixed(2)}, 'GTQ',
-          ${note || 'Transferencia interna'}, ${date}, ${transferGroupId})
-      RETURNING id
+      WITH locked_source AS MATERIALIZED (
+        SELECT id
+        FROM financial_accounts
+        WHERE id = ${fromAccountId}
+          AND user_id = ${appUserId}
+          AND is_archived = false
+        FOR UPDATE
+      ),
+      destination AS MATERIALIZED (
+        SELECT id, name, currency, is_archived
+        FROM financial_accounts
+        WHERE id = ${toAccountId}
+          AND user_id = ${appUserId}
+          AND is_archived = false
+      ),
+      source_balance AS (
+        SELECT
+          a.id,
+          a.name,
+          a.currency,
+          a.account_type,
+          (
+            a.opening_balance + COALESCE(SUM(
+              CASE
+                WHEN a.account_type = 'credit' AND t.transaction_type = 'expense' THEN t.amount
+                WHEN a.account_type = 'credit' AND t.transaction_type = 'income' THEN -t.amount
+                WHEN a.account_type <> 'credit' AND t.transaction_type = 'income' THEN t.amount
+                WHEN a.account_type <> 'credit' AND t.transaction_type = 'expense' THEN -t.amount
+                ELSE 0
+              END
+            ), 0)
+          ) AS current_balance
+        FROM financial_accounts a
+        INNER JOIN locked_source locked ON locked.id = a.id
+        LEFT JOIN financial_transactions t
+          ON t.account_id = a.id AND t.user_id = a.user_id
+        GROUP BY a.id
+      ),
+      eligible AS MATERIALIZED (
+        SELECT
+          source.id AS source_account_id,
+          source.name AS source_account,
+          source.current_balance,
+          destination.id AS destination_account_id,
+          destination.name AS destination_account
+        FROM source_balance source
+        CROSS JOIN destination
+        WHERE source.account_type <> 'credit'
+          AND source.currency = 'GTQ'
+          AND destination.currency = 'GTQ'
+          AND ${amount} <= source.current_balance
+      ),
+      inserted AS (
+        INSERT INTO financial_transactions
+          (user_id, account_id, transaction_type, amount, currency,
+           description, transaction_date, transfer_group_id)
+        SELECT
+          ${appUserId},
+          CASE WHEN entry.transaction_type = 'expense'
+            THEN eligible.source_account_id ELSE eligible.destination_account_id END,
+          entry.transaction_type,
+          ${amount.toFixed(2)},
+          'GTQ',
+          ${note || 'Transferencia interna'},
+          ${date},
+          ${transferGroupId}
+        FROM eligible
+        CROSS JOIN (VALUES ('expense'::text), ('income'::text)) AS entry(transaction_type)
+        RETURNING id
+      )
+      SELECT
+        eligible.source_account_id AS from_account_id,
+        eligible.source_account AS from_account,
+        eligible.destination_account_id AS to_account_id,
+        eligible.destination_account AS to_account,
+        (SELECT count(*)::int FROM inserted) AS ledger_entries
+      FROM eligible
     `;
+
+    if (!rows[0] || Number(rows[0].ledger_entries) !== 2) {
+      return NextResponse.json({
+        error: 'No se pudo completar la transferencia. Comprueba que ambas cuentas estén activas, sean de quetzales y que tengas saldo suficiente.',
+      }, { status: 409 });
+    }
 
     return NextResponse.json({
       transfer: {
@@ -123,11 +167,11 @@ export async function POST(request: NextRequest) {
         amount: amount.toFixed(2),
         occurred_on: date,
         note: note || null,
-        from_account_id: fromAccountId,
-        from_account: accounts.find(account => account.id === fromAccountId)?.name,
-        to_account_id: toAccountId,
-        to_account: accounts.find(account => account.id === toAccountId)?.name,
-        ledger_entries: rows.length,
+        from_account_id: rows[0].from_account_id,
+        from_account: rows[0].from_account,
+        to_account_id: rows[0].to_account_id,
+        to_account: rows[0].to_account,
+        ledger_entries: Number(rows[0].ledger_entries),
       },
     }, { status: 201 });
   } catch (error) {
