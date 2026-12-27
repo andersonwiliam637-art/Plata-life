@@ -40,13 +40,13 @@ export default function FinancePlanning({ refreshKey = 0 }: { refreshKey?: numbe
   const [budgetEnd, setBudgetEnd] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true); setError('');
     try {
       const [goalResponse, budgetResponse] = await Promise.all([
         fetch('/api/goals', { cache: 'no-store' }),
         fetch('/api/budgets', { cache: 'no-store' }),
       ]);
       const [goalData, budgetData] = await Promise.all([goalResponse.json(), budgetResponse.json()]);
+      setError('');
       if (!goalResponse.ok) throw new Error(goalData.error || 'No se pudieron cargar las metas.');
       if (!budgetResponse.ok) throw new Error(budgetData.error || 'No se pudieron cargar los presupuestos.');
       setGoals(goalData.goals ?? []);
