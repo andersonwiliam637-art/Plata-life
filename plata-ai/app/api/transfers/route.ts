@@ -72,90 +72,96 @@ export async function POST(request: NextRequest) {
     const { sql, appUserId } = await getAppUserContext(user);
     const transferGroupId = randomUUID();
 
-    // One PostgreSQL statement keeps the source lock, balance check and both
-    // ledger entries in the same transaction. Competing transfers from the
-    // same account must wait and then recalculate the balance.
-    const rows = await sql`
-      WITH locked_source AS MATERIALIZED (
+    // HTTP transaction: lock both accounts in a stable order, then run the
+    // balance query as a separate READ COMMITTED statement. The second
+    // statement receives a fresh snapshot after any competing transfer
+    // releases its lock, preventing stale-balance double spending.
+    const [lockedAccounts, rows] = await sql.transaction([
+      sql`
         SELECT id
         FROM financial_accounts
-        WHERE id = ${fromAccountId}
-          AND user_id = ${appUserId}
+        WHERE user_id = ${appUserId}
+          AND id IN (${fromAccountId}::uuid, ${toAccountId}::uuid)
           AND is_archived = false
+        ORDER BY id
         FOR UPDATE
-      ),
-      destination AS MATERIALIZED (
-        SELECT id, name, currency, is_archived
-        FROM financial_accounts
-        WHERE id = ${toAccountId}
-          AND user_id = ${appUserId}
-          AND is_archived = false
-      ),
-      source_balance AS (
+      `,
+      sql`
+        WITH source_balance AS (
+          SELECT
+            a.id,
+            a.name,
+            a.currency,
+            a.account_type,
+            (
+              a.opening_balance + COALESCE(SUM(
+                CASE
+                  WHEN a.account_type = 'credit' AND t.transaction_type = 'expense' THEN t.amount
+                  WHEN a.account_type = 'credit' AND t.transaction_type = 'income' THEN -t.amount
+                  WHEN a.account_type <> 'credit' AND t.transaction_type = 'income' THEN t.amount
+                  WHEN a.account_type <> 'credit' AND t.transaction_type = 'expense' THEN -t.amount
+                  ELSE 0
+                END
+              ), 0)
+            ) AS current_balance
+          FROM financial_accounts a
+          LEFT JOIN financial_transactions t
+            ON t.account_id = a.id AND t.user_id = a.user_id
+          WHERE a.id = ${fromAccountId}
+            AND a.user_id = ${appUserId}
+            AND a.is_archived = false
+          GROUP BY a.id
+        ),
+        destination AS (
+          SELECT id, name, currency
+          FROM financial_accounts
+          WHERE id = ${toAccountId}
+            AND user_id = ${appUserId}
+            AND is_archived = false
+        ),
+        eligible AS MATERIALIZED (
+          SELECT
+            source.id AS source_account_id,
+            source.name AS source_account,
+            source.current_balance,
+            destination.id AS destination_account_id,
+            destination.name AS destination_account
+          FROM source_balance source
+          CROSS JOIN destination
+          WHERE source.account_type <> 'credit'
+            AND source.currency = 'GTQ'
+            AND destination.currency = 'GTQ'
+            AND ${amount} <= source.current_balance
+        ),
+        inserted AS (
+          INSERT INTO financial_transactions
+            (user_id, account_id, transaction_type, amount, currency,
+             description, transaction_date, transfer_group_id)
+          SELECT
+            ${appUserId},
+            CASE WHEN entry.transaction_type = 'expense'
+              THEN eligible.source_account_id ELSE eligible.destination_account_id END,
+            entry.transaction_type,
+            ${amount.toFixed(2)},
+            'GTQ',
+            ${note || 'Transferencia interna'},
+            ${date},
+            ${transferGroupId}
+          FROM eligible
+          CROSS JOIN (VALUES ('expense'::text), ('income'::text)) AS entry(transaction_type)
+          RETURNING id
+        )
         SELECT
-          a.id,
-          a.name,
-          a.currency,
-          a.account_type,
-          (
-            a.opening_balance + COALESCE(SUM(
-              CASE
-                WHEN a.account_type = 'credit' AND t.transaction_type = 'expense' THEN t.amount
-                WHEN a.account_type = 'credit' AND t.transaction_type = 'income' THEN -t.amount
-                WHEN a.account_type <> 'credit' AND t.transaction_type = 'income' THEN t.amount
-                WHEN a.account_type <> 'credit' AND t.transaction_type = 'expense' THEN -t.amount
-                ELSE 0
-              END
-            ), 0)
-          ) AS current_balance
-        FROM financial_accounts a
-        INNER JOIN locked_source locked ON locked.id = a.id
-        LEFT JOIN financial_transactions t
-          ON t.account_id = a.id AND t.user_id = a.user_id
-        GROUP BY a.id
-      ),
-      eligible AS MATERIALIZED (
-        SELECT
-          source.id AS source_account_id,
-          source.name AS source_account,
-          source.current_balance,
-          destination.id AS destination_account_id,
-          destination.name AS destination_account
-        FROM source_balance source
-        CROSS JOIN destination
-        WHERE source.account_type <> 'credit'
-          AND source.currency = 'GTQ'
-          AND destination.currency = 'GTQ'
-          AND ${amount} <= source.current_balance
-      ),
-      inserted AS (
-        INSERT INTO financial_transactions
-          (user_id, account_id, transaction_type, amount, currency,
-           description, transaction_date, transfer_group_id)
-        SELECT
-          ${appUserId},
-          CASE WHEN entry.transaction_type = 'expense'
-            THEN eligible.source_account_id ELSE eligible.destination_account_id END,
-          entry.transaction_type,
-          ${amount.toFixed(2)},
-          'GTQ',
-          ${note || 'Transferencia interna'},
-          ${date},
-          ${transferGroupId}
+          eligible.source_account_id AS from_account_id,
+          eligible.source_account AS from_account,
+          eligible.destination_account_id AS to_account_id,
+          eligible.destination_account AS to_account,
+          (SELECT count(*)::int FROM inserted) AS ledger_entries
         FROM eligible
-        CROSS JOIN (VALUES ('expense'::text), ('income'::text)) AS entry(transaction_type)
-        RETURNING id
-      )
-      SELECT
-        eligible.source_account_id AS from_account_id,
-        eligible.source_account AS from_account,
-        eligible.destination_account_id AS to_account_id,
-        eligible.destination_account AS to_account,
-        (SELECT count(*)::int FROM inserted) AS ledger_entries
-      FROM eligible
-    `;
+      `,
+    ]);
 
-    if (!rows[0] || Number(rows[0].ledger_entries) !== 2) {
+    if (lockedAccounts.length !== 2 || !rows[0] || Number(rows[0].ledger_entries) !== 2) {
       return NextResponse.json({
         error: 'No se pudo completar la transferencia. Comprueba que ambas cuentas estén activas, sean de quetzales y que tengas saldo suficiente.',
       }, { status: 409 });
