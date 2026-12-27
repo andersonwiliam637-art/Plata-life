@@ -1,45 +1,38 @@
-# Strict audit — phases 1–4
+# Strict audit — Neon Auth release gate
 
-## What is implemented in this source bundle
-- Product brief and explicit MVP/non-goals/assumptions.
-- Responsive landing page and authentication/dashboard screen design.
-- Next.js/TypeScript scaffold and Supabase client factories.
-- Email/password sign-up and sign-in flows using Supabase Auth.
-- Password reset request, callback code exchange and update-password screens drafted.
-- Server-side session check on the dashboard.
-- Middleware redirect guard for dashboard and auth routes.
-- SQL migration for profiles, creation trigger, updated timestamp and row-level security.
-- UI does not pretend receipt scanning, AI chat, transaction engine or billing is already implemented.
+## Verified implementation state — 27 December 2026
+- The GitHub feature branch `feat/plata-life-pwa-branding` contains the Neon Auth application code, Cloudflare Turnstile, PWA shell, finance modules, recurring reminders, reports, recipes and guided routines.
+- Verified release candidate commit: 9421f80508114e09575f689f3da4e1014ba9546c. Vercel Preview is READY. GitHub Actions passed dependency installation, npm audit (0 vulnerabilities), ESLint, Next.js production build and the protected-API unauthenticated smoke test.
+- The Neon project has a `production` branch and an isolated `plata-life-auth-preview` branch. Neon Managed Auth (Better Auth) is provisioned on both.
+- The Vercel Production deployment still serves `main`, whose login actions and middleware use Supabase Auth. The new Neon Auth code is not yet promoted to Vercel Production.
+- Production contains `app_subscriptions`, `billing_webhook_events`, and `app_users.email_verified`. Production does not contain `recurring_payments`.
+- Preview contains `recurring_payments`; the currency column was verified as `character(3)` in Preview.
+- Production and Preview each had zero enabled RLS flags on the inspected public business tables.
 
-## Critical limitations (not to conceal)
-- No Supabase project credentials are present; authentication cannot be verified end-to-end until environment variables and Supabase settings are configured.
-- No database migration has been executed against a real project.
-- No dependency installation, TypeScript build, browser test, penetration test or deployment was executed in the creation environment.
-- The dashboard is an authenticated shell, not yet a financial ledger.
-- No password-reset UI, account deletion/export, MFA, rate limiting, audit log, billing, AI, receipt storage or transaction tables yet.
-- External Google Fonts import requires network access; self-host fonts for stricter privacy/reliability if needed.
-- The app should not be marketed as production-ready until the checklist below is completed.
+## Critical limitations
+- A READY build is not an authenticated end-to-end certification.
+- Production authentication infrastructure and deployed application code are currently out of sync. Do not redeploy the old `main` commit with the current Production environment variables.
+- All public business tables inspected have RLS disabled. Authorization currently relies on server-side Neon Auth session checks and owner-scoped SQL. This remains a release blocker until cross-user tests pass and an explicit database isolation strategy is approved.
+- Production SMTP is still the shared Neon sender. Configure an owned SMTP provider before public launch.
+- Google OAuth is disabled for Production until the application's own OAuth client credentials and callback origins are configured.
+- Account export/deletion, rate limiting, audit trail, backup/restore certification and incident response are not complete.
+- No AI provider or receipt OCR is connected. Guided video examples use external YouTube embeds; Pexels API credentials are not required for the current implementation.
 
-## Issues considered and decisions
-1. **Fake balances:** rejected. Landing preview is explicitly illustrative; signed-in dashboard displays no fabricated balances.
-2. **RLS bypass:** no service-role key is included; profile table has owner-scoped RLS and no client delete grant.
-3. **Metadata trust:** profile trigger sanitizes and bounds full_name; metadata is not authorization.
-4. **Trigger security:** `SECURITY DEFINER` uses empty `search_path`, and execution privileges are revoked from client roles.
-5. **Middleware security:** middleware redirects unauthenticated users, while dashboard independently calls server-side `getUser()`; middleware is not treated as the only control.
-6. **Future feature claims:** AI receipt scan and Q&A are marked planned; no fake buttons claim successful processing.
-7. **Scope creep:** no bank integration, payments, lending or tax/accounting compliance claims in phases 1–4.
-
-## Mandatory verification checklist before moving into production
-- [ ] Install dependencies and run `npm run build`.
-- [ ] Create Supabase project; configure `.env.local` and auth redirect URLs.
-- [ ] Apply migration in a disposable test project first; verify trigger and RLS behavior.
-- [ ] Verify signup with email confirmation enabled and disabled.
-- [ ] Verify correct login, wrong password, invalid email, duplicate account and expired session.
-- [ ] Verify user A cannot read or update user B's profile using direct API requests.
-- [ ] Verify authenticated users cannot delete profiles via client API.
-- [ ] Add automated tests for all above cases.
-- [ ] Review keyboard-only navigation, mobile viewport, reduced motion and screen-reader labels.
-- [ ] Review privacy policy, terms, data retention and incident response before public launch.
+## Required verification before production
+- [x] CI passes dependency audit (0 vulnerabilities), lint, Next.js build and unauthenticated API smoke checks.
+- [ ] Preview sign-up, OTP delivery, OTP confirmation, sign-out and email/password login work in a real browser.
+- [ ] Session survives reload and protected routes redirect while signed out.
+- [ ] Password recovery and replacement work.
+- [ ] Turnstile accepts the Preview hostname and rejects invalid or missing tokens.
+- [ ] Every API rejects unauthenticated requests.
+- [ ] Two separate users cannot read, change or delete one another's finance, profile or fitness records.
+- [ ] Transfers remain balanced under concurrent requests and cannot use an archived, foreign or credit source account.
+- [ ] Recurring reminders create exactly one transaction per due date, then advance the date exactly once.
+- [ ] Recurrente webhook signatures, retries, duplicate events, subscription activation and cancellation are verified against provider test events.
+- [ ] Production migration for `recurring_payments` is reviewed, backed up and applied during a controlled window.
+- [ ] Production database and Vercel deployment are aligned on the same Neon Auth release.
+- [ ] Owned SMTP, Google OAuth credentials (if offered), domain origins and rollback are configured.
+- [ ] Backup/restore, privacy, terms, export and account deletion are reviewed.
 
 ## Audit conclusion
-Phases 1–4 have been scaffolded as source code and specifications. They are **not yet certified as passing build/security tests** because credentials and a runnable environment were not available here. The next correct step is to install/configure, run the verification checklist, fix observed failures, then begin Phase 5 only after the foundation passes.
+The feature branch is the candidate release, not yet the live application. Keep the Vercel Production alias on its existing deployment until the updated Preview passes the functional and security checklist and the Neon Production schema is reconciled.

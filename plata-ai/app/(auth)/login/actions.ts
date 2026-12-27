@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { auth } from '@/lib/auth/server';
 import { verifyTurnstileToken } from '@/lib/turnstile';
 
 export type AuthActionState = { status: 'idle' | 'error' | 'success'; message: string };
@@ -18,8 +18,14 @@ export async function loginAction(_previous: AuthActionState, formData: FormData
     return { status: 'error', message: 'Revisa el correo y la contraseña.' };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { status: 'error', message: 'No se pudo iniciar sesión. Verifica tus credenciales e inténtalo de nuevo.' };
+  try {
+    const { error } = await auth.signIn.email({ email, password });
+    if (error) {
+      return { status: 'error', message: 'No se pudo iniciar sesión. Verifica tus credenciales y que tu correo esté confirmado.' };
+    }
+  } catch {
+    return { status: 'error', message: 'No fue posible conectar con el servicio de autenticación. Inténtalo nuevamente.' };
+  }
+
   redirect('/dashboard');
 }
