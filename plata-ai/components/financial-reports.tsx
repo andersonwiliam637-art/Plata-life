@@ -17,10 +17,10 @@ export default function FinancialReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
-    setLoading(true); setError('');
     try {
       const response = await fetch('/api/reports?months=' + months, { cache: 'no-store' });
       const result = await response.json();
+      setError('');
       if (!response.ok) throw new Error(result.error || 'No se pudo generar el informe.');
       setData(result);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo generar el informe.'); }
