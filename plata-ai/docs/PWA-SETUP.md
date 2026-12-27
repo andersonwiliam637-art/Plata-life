@@ -1,36 +1,23 @@
 # Plata-Life PWA
 
-Plata-Life includes an App Router web manifest and a scalable SVG install icon at
-`/icons/plata-life-icon.svg`. The visual palette uses deep green-black (`#06110e`)
-with mint green (`#5df2a5`) and a coral wellness accent.
+Plata-Life incluye un manifiesto App Router y un icono SVG escalable en `/icons/plata-life-icon.svg`. La paleta usa verde-negro profundo (`#06110e`), menta (`#5df2a5`) y acento coral wellness.
 
-## Installation behavior
+## Estado de instalación
 
-- The manifest sets the app name, standalone display mode, start URL, theme color,
-  and SVG icon.
-- The app must be served over HTTPS for installation from a browser.
-- No offline cache or service worker is enabled. Finance data and authenticated API
-  responses are not cached locally.
+- La aplicación se sirve por HTTPS en `https://plata-life.vercel.app`.
+- El manifiesto define nombre, modo standalone, start URL, color de tema e icono SVG.
+- La instalación fue probada manualmente en Chrome Android sobre Preview; el corte de Production mantiene los mismos recursos PWA.
+- No hay service worker ni caché offline. Los datos financieros y las respuestas autenticadas de API no se guardan localmente.
 
-## Remaining validation
+## Validación pendiente
 
-Before calling the PWA release complete:
-- Run Lighthouse and Chrome DevTools > Application > Manifest.
-- Test installation on Android Chrome and desktop Chrome.
-- Add 192x192 and 512x512 PNG exports plus an Apple touch icon for broader
-  compatibility, then verify the installed app UI.
-- Confirm the installed app opens the same canonical production domain and that
-  sign-in, sign-out and protected-route behavior work after installation.
+- Ejecutar Lighthouse y Chrome DevTools > Application > Manifest en el dominio Production.
+- Confirmar instalación y sesión después del primer registro/login Neon Auth en Production.
+- Añadir exports PNG 192x192 y 512x512 más Apple touch icon para compatibilidad ampliada.
+- El modo offline no está implementado en esta entrega.
 
-## Production prerequisites
+## Producción
 
-The candidate release uses Neon Managed Auth and a private Neon `DATABASE_URL`.
-Neon Auth has been provisioned on the Production branch, but the current Vercel
-Production deployment still runs the previous Supabase Auth code. Do not redeploy
-that old commit with the current environment variables. The application code,
-Production Neon schema and Vercel variables must be switched together after Preview
-acceptance and a rollback point are prepared.
+La aplicación está desplegada desde `main` en el proyecto Vercel `plata-life`. Neon Managed Auth y Neon PostgreSQL son los únicos servicios de identidad y datos. La conexión de base de datos es server-side y usa un rol limitado con FORCE RLS.
 
-Production also needs an owned SMTP sender, and Google sign-in must remain disabled
-until the application's own OAuth credentials and trusted origins are configured.
-Never expose `DATABASE_URL` with a `NEXT_PUBLIC_` prefix.
+No activar Google OAuth hasta disponer de credenciales propias y orígenes de callback configurados. Neon Auth usa actualmente el remitente compartido de Neon. Nunca exponer `DATABASE_URL` con prefijo `NEXT_PUBLIC_`.
