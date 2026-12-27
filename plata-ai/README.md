@@ -12,9 +12,9 @@ Aplicación mobile-first para Guatemala, con interfaz en español y moneda base 
 
 ## Esquema Neon
 
-El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financial_transactions, transaction_categories, budgets, financial_goals, exercises, workout_routines, routine_exercises, workout_sessions, workout_session_exercises y recurring_payments. Neon Auth mantiene sus propias tablas en el esquema neon_auth.
+El esquema de negocio base contiene 11 tablas. Preview añade `recurring_payments`; las migraciones de facturación añaden `app_subscriptions` y `billing_webhook_events`. Neon Auth mantiene sus tablas en `neon_auth`. En la inspección del 27 de diciembre de 2026, Production tenía las tablas de facturación y `email_verified`, pero aún no tenía `recurring_payments`; Preview sí tenía esa tabla.
 
-**Advertencia:** neon/migrations/0001_plata_life.sql es una migración antigua del starter; no representa el esquema existente y no debe ejecutarse sobre la base actual. La migración neon/migrations/0002_recurring_payments.sql and neon/migrations/0003_recurring_currency_width.sql crea la tabla de recordatorios y se probó únicamente en la rama aislada de Preview.
+**Advertencia:** `neon/migrations/0001_plata_life.sql` es una migración antigua del starter; no representa el esquema existente y no debe ejecutarse sobre la base actual. `0002_recurring_payments.sql` y `0003_recurring_currency_width.sql` se aplicaron y verificaron en Preview. No se han aplicado a Production; requieren una ventana de cambio con respaldo y verificación.
 
 ## Funcionalidad implementada en código
 
@@ -41,7 +41,7 @@ El esquema de aplicación tiene 12 tablas: app_users, financial_accounts, financ
 - /api/reports?months=3|6|12: agregados para informes.
 - /api/transactions y /api/budgets: excluyen transferencias vinculadas de los cálculos de ingresos/gastos y presupuesto.
 
-Todas las APIs deben verificar Neon Auth en el servidor, resolver la identidad interna y filtrar por propietario. Nunca confiar en un user_id enviado por el navegador.
+Todas las APIs deben verificar Neon Auth en el servidor, resolver la identidad interna y filtrar por propietario. Nunca confiar en un `user_id` enviado por el navegador. Las transferencias internas usan una transacción HTTP de Neon que bloquea ambas cuentas en orden determinista antes de recalcular el saldo y registrar los dos apuntes.
 
 ## Límites funcionales importantes
 
@@ -53,9 +53,9 @@ Todas las APIs deben verificar Neon Auth en el servidor, resolver la identidad i
 
 ## Seguridad y producción
 
-El esquema de aplicación actualmente tiene RLS desactivado; la defensa depende de DATABASE_URL privada y de filtros de propietario en todas las APIs. Antes de Production deben completarse pruebas con dos usuarios para todos los endpoints, pruebas de concurrencia de transferencias/pagos recurrentes, validación de cálculos, backup/restauración, límites de tasa, auditoría, exportación/borrado, privacidad y términos.
+RLS sigue desactivado en las tablas públicas de negocio; la defensa actual depende de `DATABASE_URL` privada y de filtros de propietario en cada API. Esto es una limitación conocida, no una certificación de aislamiento. Antes de habilitar usuarios reales deben completarse pruebas autenticadas con dos usuarios para cada endpoint, pruebas de concurrencia e idempotencia, validación de cálculos, backup/restauración, límites de tasa, auditoría, exportación/borrado, privacidad y términos.
 
-Neon Auth en Preview usa correo compartido para OTP y credenciales de Google de desarrollo. Para producción se necesita SMTP propio y credenciales OAuth de Google propias. No fusionar el PR ni aplicar 0002_recurring_payments.sql a Production hasta cerrar la validación y preparar rollback.
+Neon Auth está provisionado en Preview y en la rama Neon Production, pero el despliegue web de Production todavía sirve el commit anterior con Supabase Auth. La versión de Neon Auth usa correo compartido en Preview; Production aún requiere SMTP propio y credenciales OAuth propias si se habilita Google. No fusionar el PR ni promover el despliegue hasta cerrar las pruebas y preparar rollback. La migración `0002_recurring_payments.sql` también queda pendiente para Production.
 
 ## Configuración local
 
