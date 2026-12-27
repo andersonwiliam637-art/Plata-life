@@ -28,7 +28,7 @@ export function withRlsScope(base: SqlClient, scope: RlsScope): SqlClient {
       if (buildingExplicitTransaction) return query;
 
       const transaction = Reflect.get(target, 'transaction', target);
-      return transaction.call(target, [contextStatement(), query]).then((results: unknown[]) => results[1]);
+      return transaction.call(target, [contextStatement(), query]).then((results: unknown[]) => results[1] as any);
     },
     get(target, property, receiver) {
       if (property === 'transaction') {
