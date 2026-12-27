@@ -2,65 +2,60 @@
 
 Aplicación mobile-first para Guatemala, con interfaz en español y moneda base GTQ. PLATA LIFE combina control de dinero, presupuestos, metas, recordatorios, informes y registro de bienestar físico.
 
-## Arquitectura
+## Arquitectura desplegada
 
 - **Frontend y API:** Next.js 16 App Router + TypeScript + React 19.
-- **Despliegue:** Vercel.
-- **Identidad:** Neon Managed Auth (Better Auth), email/contraseña, verificación OTP y Google OAuth.
-- **Base de datos:** Neon PostgreSQL mediante @neondatabase/serverless; DATABASE_URL solo en servidor.
-- **Anti-bots:** Cloudflare Turnstile en registro e inicio de sesión.
+- **Producción:** Vercel, proyecto único `plata-life`, dominio `https://plata-life.vercel.app`.
+- **Identidad:** Neon Managed Auth (Better Auth), email/contraseña y verificación OTP. No hay código de Supabase Auth en la versión desplegada.
+- **Base de datos:** Neon PostgreSQL. `DATABASE_URL` está solo en servidor y usa el rol de ejecución `plata_life_runtime` sin `BYPASSRLS`.
+- **Seguridad:** Cloudflare Turnstile en registro e inicio de sesión; FORCE ROW LEVEL SECURITY en las 14 tablas públicas de negocio.
+- **Pagos:** Recurrente, con planes Free Q0, Pro Q39/mes y Premium Q69/mes.
 
-## Esquema Neon
+## Estado de Production — 27 diciembre 2026
 
-El esquema de negocio base contiene 11 tablas. Preview añade `recurring_payments`; las migraciones de facturación añaden `app_subscriptions` y `billing_webhook_events`. Neon Auth mantiene sus tablas en `neon_auth`. En la inspección del 27 de diciembre de 2026, Production tenía las tablas de facturación y `email_verified`, pero aún no tenía `recurring_payments`; Preview sí tenía esa tabla.
+- Vercel Production está en estado READY, desde `main`, commit `5f286b6bbc28c7373e0323b61f36701ba67ab43a`.
+- Neon Auth Production está habilitado para `https://plata-life.vercel.app`, con email/password, OTP y recuperación.
+- Migraciones `0002_recurring_payments.sql`, `0003_recurring_currency_width.sql` y `0006_row_level_security.sql` aplicadas a Production.
+- `recurring_payments` existe y su moneda es `character(3)`.
+- Las 14 tablas públicas inspeccionadas tienen RLS habilitado y forzado; 18 políticas aplicadas.
+- El rol `plata_life_runtime` tiene `rolsuper=false` y `rolbypassrls=false`. Vercel Production usa su conexión.
+- Snapshot y rama de respaldo previos al corte: `plata-life-production-before-neon-cutover-2026-12-27` y `plata-life-production-backup-2026-12-27`.
+- El CI de Production pasó instalación, auditoría de dependencias (0 vulnerabilidades), lint, build y smoke test de las APIs protegidas.
+- Las rutas privadas devuelven 401 sin sesión. El endpoint GET del webhook Recurrente informa que el secreto de firma está configurado.
+- La base de datos de Production y Neon Auth no contenían usuarios ni movimientos al momento del corte. No se copiaron datos de prueba de Preview.
 
-**Advertencia:** `neon/migrations/0001_plata_life.sql` es una migración antigua del starter; no representa el esquema existente y no debe ejecutarse sobre la base actual. `0002_recurring_payments.sql` y `0003_recurring_currency_width.sql` se aplicaron y verificaron en Preview. No se han aplicado a Production; requieren una ventana de cambio con respaldo y verificación.
+**Importante para el primer acceso:** crea una cuenta nueva en Production mediante registro y OTP. Las cuentas de prueba creadas en Neon Preview no se trasladaron a Production.
 
-## Funcionalidad implementada en código
+## Funcionalidad implementada
 
-- Registro, login, OTP de correo, Google OAuth de desarrollo, cierre de sesión y recuperación de contraseña mediante Neon Auth.
-- Cambio de contraseña desde Seguridad, con solicitud de revocación de otras sesiones.
-- /api/routines/templates/import: copia una rutina guiada al espacio privado del usuario.
+- Registro, login, OTP de correo, cierre de sesión y recuperación de contraseña mediante Neon Auth.
+- Cambio de contraseña desde Seguridad.
 - Registro, edición y eliminación de ingresos/gastos.
 - Cuentas GTQ de efectivo, banco, ahorro, crédito y otras.
-- Transferencias internas entre cuentas propias: un débito y un crédito vinculados. No envían dinero a bancos.
+- Transferencias contables internas entre cuentas propias, con bloqueo de las dos cuentas y escrituras atómicas. No envían dinero a bancos.
 - Presupuestos y metas.
-- Indicadores visuales de presupuesto en 70%, 90% y 100%.
-- Recordatorios de pagos e ingresos recurrentes; al pulsar Registrar se crea el movimiento y se avanza la fecha. No hay cargos automáticos.
-- Informes de 3, 6 y 12 meses: ingresos, gastos, flujo neto, tasa de ahorro y gastos por categoría.
-- Exportación CSV compatible con Excel y opción de imprimir/guardar el informe como PDF.
-- Registro de entrenamientos, rutinas personales y sesiones.
-- Biblioteca de 8 rutinas guiadas para entrenar en casa: iniciación, cuerpo completo, piernas/glúteos, core, cardio de bajo impacto, fuerza con mancuernas, movilidad y plan semanal.
-- Importación de programas guiados a la biblioteca privada del usuario, reutilizando workout_routines y routine_exercises; no requiere nuevas tablas.
-- Videos de apoyo preseleccionados para los 8 programas guiados, insertados mediante el reproductor oficial de YouTube. No se descarga ni se almacena contenido audiovisual de terceros; cada bloque incluye un enlace alternativo a YouTube.
+- Recordatorios de pagos e ingresos recurrentes; el usuario confirma cada registro. No se ejecutan cargos automáticos.
+- Informes de 3, 6 y 12 meses, exportación CSV e impresión/guardado PDF.
+- Registro de entrenamientos, rutinas personales, sesiones, 8 rutinas guiadas para casa y recetario LATAM.
+- Videos de referencia mediante el reproductor oficial de YouTube.
 
-## Endpoints financieros adicionales
+## Seguridad y límites operativos
 
-- /api/transfers y /api/transfers/[id]: transferencias internas propias.
-- /api/recurring, /api/recurring/[id] y /api/recurring/[id]/pay: recordatorios y registro confirmado de pago/ingreso.
-- /api/reports?months=3|6|12: agregados para informes.
-- /api/transactions y /api/budgets: excluyen transferencias vinculadas de los cálculos de ingresos/gastos y presupuesto.
+Todas las APIs validan Neon Auth en el servidor, resuelven la identidad interna y consultan con contexto RLS transaction-local. El navegador no determina el `user_id`. La prueba RLS directa en Preview confirmó que el usuario A solo ve sus cuentas y no puede leer ni modificar las del usuario B.
 
-Todas las APIs deben verificar Neon Auth en el servidor, resolver la identidad interna y filtrar por propietario. Nunca confiar en un `user_id` enviado por el navegador. Las transferencias internas usan una transacción HTTP de Neon que bloquea ambas cuentas en orden determinista antes de recalcular el saldo y registrar los dos apuntes.
+Las transferencias son contables entre cuentas internas. Los recordatorios no envían push ni ejecutan débitos. La PWA es instalable; esta entrega no incorpora service worker ni caché offline. No hay conexión bancaria, custodia de fondos ni IA conectada.
 
-## Límites funcionales importantes
+## Pendiente de endurecimiento y certificación
 
-- No se conecta a bancos, no lee credenciales bancarias, no inicia transferencias bancarias y no custodia dinero.
-- Los recordatorios no envían push ni ejecutan débitos. El usuario confirma cada movimiento.
-- Las alertas de presupuesto y vencimientos se muestran dentro de la aplicación cuando se consulta el dashboard.
-- La opción PDF usa la impresión del navegador; CSV es exportación nativa y compatible con Excel.
-- No hay IA conectada en este MVP.
-
-## Seguridad y producción
-
-RLS sigue desactivado en las tablas públicas de negocio; la defensa actual depende de `DATABASE_URL` privada y de filtros de propietario en cada API. Esto es una limitación conocida, no una certificación de aislamiento. Antes de habilitar usuarios reales deben completarse pruebas autenticadas con dos usuarios para cada endpoint, pruebas de concurrencia e idempotencia, validación de cálculos, backup/restauración, límites de tasa, auditoría, exportación/borrado, privacidad y términos.
-
-Neon Auth está provisionado en Preview y en la rama Neon Production, pero el despliegue web de Production todavía sirve el commit anterior con Supabase Auth. La versión de Neon Auth usa correo compartido en Preview; Production aún requiere SMTP propio y credenciales OAuth propias si se habilita Google. No fusionar el PR ni promover el despliegue hasta cerrar las pruebas y preparar rollback. La migración `0002_recurring_payments.sql` también queda pendiente para Production.
+- Completar desde Production una sesión autenticada real después del corte: registro OTP, login, primera cuenta/movimiento, transferencia y recordatorio.
+- Probar un evento Recurrente firmado desde el entorno de pruebas del proveedor, además de reintentos y duplicados. El secreto existe en Vercel; la entrega real de eventos desde el panel de Recurrente debe quedar verificada.
+- Ejecutar una restauración de ensayo desde el respaldo; existe snapshot y rama de respaldo, pero no se ha hecho un restore drill.
+- Completar rate limiting, auditoría de negocio, exportación/eliminación de cuenta, aviso de privacidad y términos.
+- SMTP usa actualmente el remitente compartido de Neon. Google OAuth permanece deshabilitado hasta registrar credenciales propias.
 
 ## Configuración local
 
-1. Copia .env.example a .env.local.
-2. Define NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET (32+ caracteres) y DATABASE_URL.
+1. Copia `.env.example` a `.env.local`.
+2. Define `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (32+ caracteres) y `DATABASE_URL`.
 3. Configura Turnstile para el hostname local.
-4. Los videos guiados se reproducen desde YouTube mediante URLs de inserción; no requieren API Key. La disponibilidad depende de que el creador mantenga el video público y permita su inserción.
-5. En plata-ai/: npm install, npm run dev.
+4. En `plata-ai/`: `npm install`, `npm run dev`.
