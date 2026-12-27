@@ -36,10 +36,10 @@ export default function RoutineManager({ onWorkoutCreated }: Props) {
   const selectedRoutine = routines.find(routine => routine.id === selectedId) ?? null;
 
   const load = useCallback(async () => {
-    setLoading(true); setError('');
     try {
       const response = await fetch('/api/routines', { cache: 'no-store' });
       const data = await response.json();
+      setError('');
       if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las rutinas.');
       const items = (data.routines ?? []) as Routine[];
       setRoutines(items);
