@@ -34,4 +34,8 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Production build
+        # Isolated placeholders: the build initializes Neon Auth config but does not call it.
+        env:
+          NEON_AUTH_BASE_URL: https://ci.invalid/neondb/auth
+          NEON_AUTH_COOKIE_SECRET: ci-only-placeholder-secret-never-used-outside-build
         run: npm run build
