@@ -148,7 +148,7 @@ export default function SubscriptionPanel({
 
       <p className="subscription-note">
         <Sparkles size={14}/>
-        Para asociar tu compra, utiliza el mismo correo con el que inicias sesión en Plata-Life.
+        Antes de comprar, verifica tu correo en Plata-Life y utiliza ese mismo correo en el checkout de Recurrente.
         El plan de pago se activa únicamente después de validar el cobro firmado que envía Recurrente.
       </p>
     </section>
