@@ -15,7 +15,6 @@ export default function GuidedRoutines({ plan = 'free' }: { plan?: 'free' | 'pro
 
   useEffect(() => {
     let active = true;
-    setLoadingRoutines(true);
     fetch('/api/workouts/guided-routines', { cache: 'no-store' })
       .then(async (response) => {
         const data = await response.json();
