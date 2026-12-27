@@ -143,7 +143,8 @@ export async function POST(request: NextRequest) {
 
     if (!userId && email) {
       const users = await sql`
-        SELECT id FROM public.app_users WHERE lower(email) = ${email}
+        SELECT id FROM public.app_users
+        WHERE lower(email) = ${email} AND email_verified = true
         ORDER BY created_at ASC LIMIT 2
       `;
       if (users.length === 1) userId = String(users[0].id);
