@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { getSql } from '@/lib/db/neon';
+import { getSql, withServiceRlsScope } from '@/lib/db/neon';
 import { resolveRecurrentePlan } from '@/lib/billing/plans';
 
 export const runtime = 'nodejs';
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
   const plan = resolveRecurrentePlan(payload);
   const email = findEmail(payload);
   const nextStatus = statusFor(eventType, payload);
-  const sql = getSql();
+  const sql = withServiceRlsScope(getSql());
 
   try {
     const claimed = await sql`
