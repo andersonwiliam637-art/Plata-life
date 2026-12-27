@@ -7,6 +7,7 @@ import { TurnstileWidget } from '@/components/turnstile-widget';
 import { authClient } from '@/lib/auth/client';
 
 const initialState: AuthActionState = { status: 'idle', message: '' };
+const googleOAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== 'false';
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, initialState);
@@ -32,11 +33,13 @@ export default function LoginPage() {
         <span className="eyebrow">QUÉ BUENO VERTE</span>
         <h1>Inicia sesión</h1>
         <p>Vuelve a tu espacio financiero.</p>
-        <button className="button full" type="button" onClick={() => void signInWithGoogle()} disabled={oauthPending}>
-          {oauthPending ? 'Conectando con Google…' : 'Continuar con Google'}
-        </button>
-        {oauthError && <p className="form-message" role="alert">{oauthError}</p>}
-        <div className="auth-switch">o continúa con tu correo</div>
+        {googleOAuthEnabled && <>
+          <button className="button full" type="button" onClick={() => void signInWithGoogle()} disabled={oauthPending}>
+            {oauthPending ? 'Conectando con Google…' : 'Continuar con Google'}
+          </button>
+          {oauthError && <p className="form-message" role="alert">{oauthError}</p>}
+          <div className="auth-switch">o continúa con tu correo</div>
+        </>}
         <form action={action}>
           <label>Correo electrónico<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="tu@correo.com" /></label>
           <label>Contraseña<input name="password" type="password" autoComplete="current-password" required minLength={8} placeholder="Mínimo 8 caracteres" /></label>
