@@ -1,4 +1,4 @@
-import { getSql } from '@/lib/db/neon';
+import { getSql, withRlsScope } from '@/lib/db/neon';
 
 type AuthenticatedIdentity = {
   id: string;
@@ -8,7 +8,7 @@ type AuthenticatedIdentity = {
 };
 
 export async function getAppUserContext(user: AuthenticatedIdentity) {
-  const sql = getSql();
+  const baseSql = getSql();
   const rawName = user.name;
   const displayName = typeof rawName === 'string'
     ? rawName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80) || null
@@ -18,7 +18,10 @@ export async function getAppUserContext(user: AuthenticatedIdentity) {
     ? user.email.trim().toLowerCase()
     : null;
 
-  const rows = await sql`
+  // Resolve the internal record using the authenticated Neon Auth subject.
+  // app_users RLS permits this exact auth_subject and no other user's row.
+  const identitySql = withRlsScope(baseSql, { authSubject: user.id });
+  const rows = await identitySql`
     INSERT INTO app_users (auth_provider, auth_subject, email, email_verified, display_name)
     VALUES ('neon', ${user.id}, ${email}, ${emailVerified}, ${displayName})
     ON CONFLICT (auth_provider, auth_subject)
@@ -31,7 +34,12 @@ export async function getAppUserContext(user: AuthenticatedIdentity) {
   `;
 
   if (!rows[0]?.id) throw new Error('No se pudo resolver la identidad interna de PLATA LIFE.');
-  return { sql, appUserId: String(rows[0].id) };
+  const appUserId = String(rows[0].id);
+
+  return {
+    sql: withRlsScope(baseSql, { appUserId, authSubject: user.id }),
+    appUserId,
+  };
 }
 
 export async function getOrCreateDefaultAccount(
