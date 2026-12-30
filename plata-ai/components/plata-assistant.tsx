@@ -10,7 +10,7 @@ type Props = { accounts: Account[]; onTransactionCreated: () => Promise<void> | 
 type Usage = { used: number; limit: number; remaining: number };
 
 export default function PlataAssistant({ accounts, onTransactionCreated }: Props) {
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", content: "Hola, soy Plata. Puedo ayudarte a entender tus gastos, revisar tus hábitos financieros y preparar movimientos para que tú los confirmes." }]);
+  const [messages, setMessages] = useState<Message[]>([{ role: "assistant" as const, content: "Hola, soy Plata. Puedo ayudarte a entender tus gastos, revisar tus hábitos financieros y preparar movimientos para que tú los confirmes." }]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -49,12 +49,12 @@ export default function PlataAssistant({ accounts, onTransactionCreated }: Props
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo consultar al asistente.");
-      setMessages((current) => [...current, { role: "assistant", content: String(data.answer ?? "") }].slice(-8));
+      setMessages((current) => [...current, { role: "assistant" as const, content: String(data.answer ?? "") }].slice(-8));
       setSuggestion(data.suggestion ?? null);
       setUsage(data.usage);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Ocurrió un error.");
-      setMessages((current) => [...current, { role: "assistant", content: "No pude completar esa consulta. Inténtalo otra vez." }].slice(-8));
+      setMessages((current) => [...current, { role: "assistant" as const, content: "No pude completar esa consulta. Inténtalo otra vez." }].slice(-8));
       void refreshUsage();
     } finally { setLoading(false); }
   }
@@ -72,7 +72,7 @@ export default function PlataAssistant({ accounts, onTransactionCreated }: Props
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo guardar el movimiento.");
       setSuggestion(null);
-      setMessages((current) => [...current, { role: "assistant", content: "Listo. Registré el movimiento después de tu confirmación." }].slice(-8));
+      setMessages((current) => [...current, { role: "assistant" as const, content: "Listo. Registré el movimiento después de tu confirmación." }].slice(-8));
       await onTransactionCreated();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo registrar.");
