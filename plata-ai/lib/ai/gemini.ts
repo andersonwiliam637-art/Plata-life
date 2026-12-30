@@ -10,7 +10,7 @@ export async function generateGeminiJson<T>(args: { prompt: string; schema: Reco
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 900, responseMimeType: "application/json", responseSchema: args.schema } }),
+    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { maxOutputTokens: 900, responseMimeType: "application/json", responseJsonSchema: args.schema } }),
     signal: AbortSignal.timeout(30000),
     cache: "no-store",
   });
