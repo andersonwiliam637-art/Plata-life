@@ -7,6 +7,26 @@ type Draft = { merchant: string; amount: string; currency: string; date: string;
 type Props = { accountId: string; onTransactionCreated: () => Promise<void> | void };
 type Usage = { used: number; limit: number; remaining: number };
 
+async function optimizeReceiptImage(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("No se pudo preparar la imagen.");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (!blob || blob.size > 3_000_000) throw new Error("La foto sigue siendo demasiado pesada. Intenta tomarla con menor resolución.");
+    return new File([blob], "comprobante.jpg", { type: "image/jpeg", lastModified: Date.now() });
+  } finally {
+    bitmap.close();
+  }
+}
+
 export default function ReceiptScanner({ accountId, onTransactionCreated }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
@@ -25,7 +45,14 @@ export default function ReceiptScanner({ accountId, onTransactionCreated }: Prop
       setUsage(data.usage);
     }
   }
-  useEffect(() => { void refreshUsage(); }, []);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/receipts/scan", { cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => { if (active && data?.usage) setUsage(data.usage); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function scan(event: React.FormEvent) {
     event.preventDefault();
@@ -33,7 +60,8 @@ export default function ReceiptScanner({ accountId, onTransactionCreated }: Prop
     setLoading(true); setError(""); setNotice(""); setDraft(null);
     try {
       const form = new FormData();
-      form.append("file", file);
+      const optimized = await optimizeReceiptImage(file);
+      form.append("file", optimized);
       form.append("consent", "true");
       if (accountId) form.append("account_id", accountId);
       const response = await fetch("/api/receipts/scan", { method: "POST", body: form });
