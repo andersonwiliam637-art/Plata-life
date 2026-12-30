@@ -23,7 +23,14 @@ export default function PlataAssistant({ accounts, onTransactionCreated }: Props
     const response = await fetch("/api/assistant", { cache: "no-store" });
     if (response.ok) { const data = await response.json(); setUsage(data.usage); }
   }
-  useEffect(() => { void refreshUsage(); }, []);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/assistant", { cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => { if (active && data?.usage) setUsage(data.usage); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (accounts.length && !accounts.some((account) => account.id === accountId)) setAccountId(accounts[0].id);
   }, [accounts, accountId]);
