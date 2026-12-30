@@ -3,6 +3,7 @@ type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: str
 export async function generateGeminiJson<T>(args: { prompt: string; schema: Record<string, unknown>; image?: { mimeType: string; base64: string } }): Promise<{ data: T; inputTokens: number; outputTokens: number }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_NOT_CONFIGURED");
+  if (process.env.GEMINI_PAID_TIER_CONFIRMED !== "true") throw new Error("GEMINI_PAID_TIER_REQUIRED");
   const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   const parts: GeminiPart[] = [{ text: args.prompt }];
   if (args.image) parts.push({ inlineData: { mimeType: args.image.mimeType, data: args.image.base64 } });
