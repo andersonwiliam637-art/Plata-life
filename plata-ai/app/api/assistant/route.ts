@@ -132,6 +132,7 @@ export async function POST(request: NextRequest) {
     if (reserved && sqlClient && appUserId) await refundAiUsage(sqlClient, appUserId, "assistant").catch(() => undefined);
     const message = error instanceof Error ? error.message : "";
     if (message === "GEMINI_NOT_CONFIGURED") return NextResponse.json({ error: "El asistente todavía no está configurado." }, { status: 503 });
+    if (message === "GEMINI_PAID_TIER_REQUIRED") return NextResponse.json({ error: "El asistente está bloqueado hasta confirmar Gemini Paid Tier para proteger tus datos financieros." }, { status: 503 });
     if (message === "GEMINI_RATE_LIMIT") return NextResponse.json({ error: "El servicio de IA está ocupado. Inténtalo de nuevo más tarde." }, { status: 429 });
     console.error("assistant request failed", error);
     return NextResponse.json({ error: "No se pudo completar la consulta. Inténtalo de nuevo." }, { status: 502 });
