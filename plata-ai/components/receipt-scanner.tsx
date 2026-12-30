@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Camera, CheckCircle2, LoaderCircle, ScanLine } from "lucide-react";
 
 type Draft = { merchant: string; amount: string; currency: string; date: string; category: string; note: string; account_id: string | null };
@@ -54,7 +54,7 @@ export default function ReceiptScanner({ accountId, onTransactionCreated }: Prop
     return () => { active = false; };
   }, []);
 
-  async function scan(event: React.FormEvent) {
+  async function scan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || !consent) return;
     setLoading(true); setError(""); setNotice(""); setDraft(null);
