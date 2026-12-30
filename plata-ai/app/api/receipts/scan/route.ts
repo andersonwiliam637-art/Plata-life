@@ -11,6 +11,7 @@ type ReceiptResult = { merchant: string; total: number; currency: string; date: 
 function errorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "";
   if (message === "GEMINI_NOT_CONFIGURED") return NextResponse.json({ error: "El escáner todavía no está configurado." }, { status: 503 });
+  if (message === "GEMINI_PAID_TIER_REQUIRED") return NextResponse.json({ error: "El escáner está bloqueado hasta confirmar Gemini Paid Tier para proteger la información financiera." }, { status: 503 });
   if (message === "GEMINI_RATE_LIMIT") return NextResponse.json({ error: "El servicio de IA está ocupado. Inténtalo de nuevo más tarde." }, { status: 429 });
   return NextResponse.json({ error: "No se pudo leer el comprobante. Prueba con una foto más clara." }, { status: 502 });
 }
