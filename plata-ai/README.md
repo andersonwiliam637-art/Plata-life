@@ -43,7 +43,7 @@ Aplicación mobile-first para Guatemala, con interfaz en español y moneda base 
 
 Todas las APIs validan Neon Auth en el servidor, resuelven la identidad interna y consultan con contexto RLS transaction-local. El navegador no determina el `user_id`. La prueba RLS directa en Preview confirmó que el usuario A solo ve sus cuentas y no puede leer ni modificar las del usuario B.
 
-Las transferencias son contables entre cuentas internas. Los recordatorios no envían push ni ejecutan débitos. La PWA es instalable; esta entrega no incorpora service worker ni caché offline. No hay conexión bancaria, custodia de fondos ni IA conectada.
+Las transferencias son contables entre cuentas internas. Los recordatorios no envían push ni ejecutan débitos. La PWA es instalable; esta entrega no incorpora service worker ni caché offline. No hay conexión bancaria ni custodia de fondos. La rama de trabajo incorpora lectura asistida de recibos y un asistente Gemini, sujetos a migración, configuración y validación antes de habilitarlos en Production.
 
 ## Pendiente de endurecimiento y certificación
 
@@ -59,3 +59,15 @@ Las transferencias son contables entre cuentas internas. Los recordatorios no en
 2. Define `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (32+ caracteres) y `DATABASE_URL`.
 3. Configura Turnstile para el hostname local.
 4. En `plata-ai/`: `npm install`, `npm run dev`.
+
+
+## Funciones IA en preparación (rama feat/gemini-receipts-assistant)
+
+- Escáner mobile-first de facturas y recibos con lectura estructurada vía Gemini.
+- La imagen se procesa en memoria y no se guarda en Plata-Life. La interfaz solicita consentimiento antes de enviarla a Google.
+- El escaneo genera un borrador; el usuario revisa y confirma antes de insertar un gasto en el libro contable.
+- Plata Assistant responde con datos del usuario autenticado y puede preparar ingresos o gastos. No ejecuta movimientos ni escribe en la base de datos sin confirmación explícita.
+- Cuotas iniciales configurables por plan: Free 10 escaneos / 30 consultas al mes; Pro 40 / 150; Premium 100 / 500.
+- Variables server-side: GEMINI_API_KEY y GEMINI_MODEL. Nunca publicar la API key con prefijo NEXT_PUBLIC_.
+- Migración nueva: neon/migrations/0007_ai_tools.sql. Debe aplicarse primero en Preview y verificarse antes de Production.
+- Para procesar comprobantes financieros, configurar Gemini API bajo Paid Tier y documentar el consentimiento/aviso de privacidad antes del lanzamiento.
